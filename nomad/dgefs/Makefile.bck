@@ -1,0 +1,24 @@
+
+
+SHELL = /bin/sh
+
+FC = pgf95
+FFLAGS = -fast -Munroll
+
+FC = gfortran
+FFLAGS = -g
+
+TOPDIR = ..
+
+SRC =  dgefs.f dgeco.f dvode.f
+
+OBJS = ${SRC:.f=.o}
+
+.c.o: 
+	$(FC) -c ${FFLAGS} $<
+
+qagi: ${OBJS}
+	ar r ${TOPDIR}/libnomad.a ${OBJS} 
+
+clean: 
+	rm -f *.o *.a *~

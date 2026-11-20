@@ -1,0 +1,21 @@
+
+
+SHELL = /bin/sh
+
+FC = pgf95
+FFLAGS = -fast -Munroll
+
+TOPDIR = ..
+
+SRC = xerror.f
+
+OBJS = ${SRC:.f=.o}
+
+.c.o: 
+	$(FC) -c ${FFLAGS} $<
+
+qagi: ${OBJS}
+	ar r ${TOPDIR}/xerror.a ${OBJS} 
+
+clean: 
+	rm -f *.o *.a *~

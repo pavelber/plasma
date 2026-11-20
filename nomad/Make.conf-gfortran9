@@ -1,0 +1,83 @@
+
+SHELL=/bin/sh
+
+# List of subdirectories
+
+SUBDIRS=quadpack dgefs xerror ions fnnl
+
+# Name of executable
+
+CODA=coda
+
+# compiler
+
+CC=gcc
+
+MAKE=make
+
+
+# pg fortran
+
+#FC=pgf95
+#FCM=mpif90
+
+#FFLAGS=-fast -mcmodel=medium -Mlarge_arrays -tp sandybridge-64 -Mextend -Minfo=all 
+#FFLAGS=-fast -mcmodel=medium -Mlarge_arrays -tp sandybridge-64 -Mextend -Mconcur -Minfo=all -Mipa=fast,inline
+#LDFLAGS=-fast -mcmodel=medium -Mlarge_arrays -Mextend -Minfo=all -Mipa=fast,inline -Mconcur
+#FA_FLAGS = $(FFLAGS) -i8
+
+
+# gfortran-7
+
+#FC=gfortran-7
+
+#FFLAGS= -g -fdefault-integer-8 -mcmodel=large -ffixed-line-length-132
+#LDFLAGS= -g -mcmodel=large 
+
+#FFLAGS= -O2 -fdefault-integer-8 -mcmodel=large -ffixed-line-length-132 -ffast-math -finline-functions -funroll-loops
+#LDFLAGS= -O2 -mcmodel=large -ffast-math -finline-functions -funroll-loops
+
+#FA_FLAGS = $(FFLAGS) -fdefault-integer-8
+#CC=gcc-7
+
+# gfortran-8
+
+#FC=gfortran-8
+
+#FFLAGS= -g -fdefault-integer-8 -mcmodel=large -ffixed-line-length-132
+#LDFLAGS= -g -mcmodel=large 
+#CC=gcc-8
+
+#FFLAGS= -O2 -fdefault-integer-8 -mcmodel=large -ffixed-line-length-132 -ffast-math -finline-functions -funroll-loops
+#LDFLAGS= -O2 -mcmodel=large -ffast-math -finline-functions -funroll-loops
+
+#FA_FLAGS = $(FFLAGS) -fdefault-integer-8
+
+
+# gfortran-9
+
+FC=gfortran-9
+
+FFLAGS= -g -fdefault-integer-8 -mcmodel=large -ffixed-line-length-132
+LDFLAGS= -g -mcmodel=large 
+CC=gcc-9
+
+#FFLAGS= -O2 -fdefault-integer-8 -mcmodel=large -ffixed-line-length-132 -ffast-math -finline-functions -funroll-loops
+#LDFLAGS= -O2 -mcmodel=large -ffast-math -finline-functions -funroll-loops
+
+FA_FLAGS = $(FFLAGS) -fdefault-integer-8
+
+# Intel fortran
+#FC=ifort
+
+#FFLAGS= -g -i8 -check bounds -O2 -xHost -mcmodel=large -extend-source -parallel -shared-intel -diag-disable 8291  -diag-disable 8293
+#LDFLAGS= -g -O2 -xHost -mcmodel=large -parallel -shared-intel
+
+#FFLAGS= -g -i8 -mcmodel=large -check bounds -extend-source -diag-disable 8291  -diag-disable 8293
+#LDFLAGS= -g -mcmodel=large 
+
+#FFLAGS= -O2 -i8 -xHost -mcmodel=large -extend-source -parallel -shared-intel -diag-disable 8291  -diag-disable 8293
+#LDFLAGS= -O2 -xHost -mcmodel=large -parallel -shared-intel
+
+#FA_FLAGS = $(FFLAGS) -i8
+

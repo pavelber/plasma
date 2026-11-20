@@ -1,0 +1,7 @@
+*.o
+*.a
+coda
+coda.exe
+a.out
+*.bin
+*.dat
