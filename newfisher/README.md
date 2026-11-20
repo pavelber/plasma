@@ -65,6 +65,9 @@ Al + Mg: полный расчёт сравнён с NAG-эталоном. Вс�
 ## Прочее
 
 - `data/Ge_0_2.5_0_all_params` — набор входных файлов Ge для Code2.
+- `results_collector` — `CollectResults.exe` (C, статический exe): запускается щелчком в папке
+  с подпапками-расчётами Code2 и пишет в `results\` лог и для каждого расчёта `.txt` с
+  параметрами плазмы и двумя первыми колонками `Frames.dat`. См. `results_collector/README.txt`.
 - `scripts/create_params0.py` — строит `Params0.inp` (FSS, HSS, Nnu, NST) по файлам `QSs*.inp`.
 
 ## Сборка GNU-версий под Windows
