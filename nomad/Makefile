@@ -21,6 +21,12 @@ allm : stop lib codam
 
 par : ob coda
 
+# Static executable (no dependency on the target machine's libgfortran/glibc):
+#   make static
+static : stop lib
+	rm -f coda coda.exe
+	$(MAKE) coda LDFLAGS="$(LDFLAGS) -static"
+
 stop :	
 	${CC} -c stop.c
 
@@ -37,7 +43,7 @@ codam : ${OBJSM} ${OBJCM}
 
 clean : 
 	@set -e; for i in $(SUBDIRS); do (cd $$i; $(MAKE) clean) || exit 1; done
-	rm -f coda *.o libnomad.a xerror.a
+	rm -f coda coda.exe *.o libnomad.a xerror.a
 
 ob :
 	rm -f codan.o

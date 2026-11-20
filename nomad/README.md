@@ -82,10 +82,19 @@ FFLAGS = -O2 -fdefault-integer-8 -mcmodel=large -ffixed-line-length-132 -ffast-m
 - `-ffixed-line-length-132`: строки выходят за 72-ю колонку.
 - `-mcmodel=large`: большие статические массивы при больших `param.inc`.
 
-**Переносимость.** Бинарник, собранный в WSL, — обычный Linux x86-64 ELF. Он
-запустится на другой Linux-машине, если её glibc не старше, чем в системе, где
-собирали. Чтобы не зависеть от этого, добавьте `-static` в `FFLAGS` и
-`LDFLAGS` в `Make.conf` (так сделано в Windows-сборке).
+**Статическая сборка** (для запуска на другой Linux-машине):
+
+```sh
+make clean
+make static
+```
+
+`make static` собирает всё так же, но линкует `coda` с `-static`: в бинарник
+входят `libgfortran`, `libquadmath` и glibc, и ему не нужны библиотеки на
+целевой машине. Проверить можно командой `ldd coda`: она должна ответить
+«not a dynamic executable». Обычный `make` даёт динамический бинарник: он
+запустится на другой машине, только если там установлен `libgfortran` и glibc
+не старше, чем в системе, где собирали.
 
 ## Сборка под Windows
 
@@ -96,7 +105,8 @@ FFLAGS = -O2 -fdefault-integer-8 -mcmodel=large -ffixed-line-length-132 -ffast-m
 2. Запустить `mingw32-make MAKE=mingw32-make` (иначе подпапки вызывают `make`,
    которого нет в PATH).
 
-Получается `coda.exe`. Пробный расчёт на нём не запускался.
+Получается `coda.exe`. `mingw32-make MAKE=mingw32-make static` даёт `coda.exe`
+без зависимости от DLL компилятора. Пробный расчёт на нём не запускался.
 
 ## Запуск
 
