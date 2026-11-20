@@ -23,9 +23,15 @@ par : ob coda
 
 # Static executable (no dependency on the target machine's libgfortran/glibc):
 #   make static
-static : stop lib
-	rm -f coda coda.exe
-	$(MAKE) coda LDFLAGS="$(LDFLAGS) -static"
+# Rebuilds everything: static glibc cannot be linked with -mcmodel=large
+# (IFUNC memset -> "relocation R_X86_64_PLTOFF64 ... isn't supported"),
+# so -mcmodel=medium is used instead; it still allows >2 GB static arrays.
+STATIC_FFLAGS = $(subst -mcmodel=large,-mcmodel=medium,$(FFLAGS)) -static
+STATIC_LDFLAGS = $(subst -mcmodel=large,-mcmodel=medium,$(LDFLAGS)) -static
+
+static :
+	$(MAKE) clean
+	$(MAKE) all FFLAGS="$(STATIC_FFLAGS)" LDFLAGS="$(STATIC_LDFLAGS)"
 
 stop :	
 	${CC} -c stop.c

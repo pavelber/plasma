@@ -89,9 +89,12 @@ make clean
 make static
 ```
 
-`make static` собирает всё так же, но линкует `coda` с `-static`: в бинарник
-входят `libgfortran`, `libquadmath` и glibc, и ему не нужны библиотеки на
-целевой машине. Проверить можно командой `ldd coda`: она должна ответить
+`make static` пересобирает всё с `-static` (сам делает `make clean`): в
+бинарник входят `libgfortran`, `libquadmath` и glibc, и ему не нужны библиотеки
+на целевой машине. При этом `-mcmodel=large` заменяется на `-mcmodel=medium`:
+со статической glibc `large` не линкуется («relocation R_X86_64_PLTOFF64 against
+STT_GNU_IFUNC symbol `memset' isn't supported»), а `medium` тоже допускает
+статические массивы больше 2 ГБ. Проверено в WSL Ubuntu. Проверить можно командой `ldd coda`: она должна ответить
 «not a dynamic executable». Обычный `make` даёт динамический бинарник: он
 запустится на другой машине, только если там установлен `libgfortran` и glibc
 не старше, чем в системе, где собирали.
