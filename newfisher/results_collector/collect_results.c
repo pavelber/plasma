@@ -745,6 +745,7 @@ int wmain(void)
                "label  value" line per parameter at t1, then Frames.dat cols 1-2 */
             fprintf(f, "Code2 run: %s\n", nm);
             if (P[d].ok) params_t1_out(f, &P[d]);
+            fprintf(f, "\n");
             wchar_t fr[MAX_PATH * 2];
             int nz;
             swprintf(fr, MAX_PATH * 2, L"%ls\\%ls\\Frames.dat", base, dirs[d].name);
