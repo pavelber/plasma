@@ -501,6 +501,45 @@ static void params_out(Out *o, const Params *P)
     }
 }
 
+/* Run file: the scenario rows from Nbs on, value at the first t-point only */
+static void params_t1_out(FILE *f, const Params *P)
+{
+    char lab[64];
+#define T1(label, v) fprintf(f, "  %-24s %10s\n", label, num((v)[0]))
+    T1("Nbs (number of BSs)", P->Nbs);
+    T1("R1 BS radius [um]", P->R[0]);
+    T1("R2 core radius [um]", P->R[1]);
+    T1("R3 capsule radius [um]", P->R[2]);
+    for (int z = 0; z < NZONE; z++)
+        for (int e = 0; e < NEL; e++) {
+            snprintf(lab, sizeof lab, "ni %s %s [i/cc]", elname(P, e), ZONE_NAME[z]);
+            T1(lab, P->ni[z][e]);
+        }
+    for (int z = 0; z < NZONE; z++) {
+        snprintf(lab, sizeof lab, "Te=Ti %s [eV]", ZONE_NAME[z]);
+        T1(lab, P->Te[z]);
+    }
+    for (int z = 0; z < NZONE; z++) {
+        snprintf(lab, sizeof lab, "%s %s %s", P->dop_kind == 2 ? "u3D" : P->dop_kind == 1 ? "TD" : "TD/u3D",
+                 ZONE_NAME[z], P->dop_kind == 2 ? "[cm/s]" : P->dop_kind == 1 ? "[eV]" : "");
+        T1(lab, P->Dop[z]);
+    }
+    if (P->have_beam) {
+        for (int z = 0; z < NZONE; z++) {
+            snprintf(lab, sizeof lab, "e-beam part %s", ZONE_NAME[z]);
+            T1(lab, P->bp[z]);
+        }
+        if (any_nonzero(P->bp))
+            for (int z = 0; z < NZONE; z++) {
+                snprintf(lab, sizeof lab, "e-beam centre %s [keV]", ZONE_NAME[z]);
+                T1(lab, P->bc[z]);
+                snprintf(lab, sizeof lab, "e-beam width %s [keV]", ZONE_NAME[z]);
+                T1(lab, P->bw[z]);
+            }
+    }
+#undef T1
+}
+
 /* ----------------------------------------------------------- directories */
 
 typedef struct { wchar_t name[MAX_PATH]; } Dir;
@@ -693,27 +732,22 @@ int wmain(void)
                 fprintf(log, "%s\n", P[d].err);
             continue;
         }
-        Out o = {{f, log}};
-        if (f) {
-            fprintf(f, "Code2 run: %s\n", nm);
-            fprintf(f, "Folder: %s\\%s\n", utf8(base), nm);
-            fprintf(f, "Frames.dat: %s\n", ftime_str(frames_t[d]));
-        }
+        Out o = {{log, NULL}};        /* the log gets the full description */
         if (!P[d].ok) {
             const char *e = P[d].err[0] ? P[d].err : "no Params2.inp";
             out(&o, "Plasma parameters: not available (%s)\n", e);
         } else {
             params_out(&o, &P[d]);
         }
-        if (P[d].warn[0]) {
-            fprintf(log, "Notes:\n%s", P[d].warn);
-            if (f) fprintf(f, "\nNotes:\n%s", P[d].warn);
-        }
+        if (P[d].warn[0]) fprintf(log, "Notes:\n%s", P[d].warn);
         if (f) {
+            /* run file, made for reading by a program: name line, one
+               "label  value" line per parameter at t1, then Frames.dat cols 1-2 */
+            fprintf(f, "Code2 run: %s\n", nm);
+            if (P[d].ok) params_t1_out(f, &P[d]);
             wchar_t fr[MAX_PATH * 2];
             int nz;
             swprintf(fr, MAX_PATH * 2, L"%ls\\%ls\\Frames.dat", base, dirs[d].name);
-            fprintf(f, "\nFrames.dat, columns 1-2 (hv [keV], frame 1)\n");
             frames_out(f, fr, &nz);
             fclose(f);
         }
