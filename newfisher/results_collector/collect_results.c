@@ -31,6 +31,7 @@
 #include <wchar.h>
 #include <ctype.h>
 #include <stdarg.h>
+#include <math.h>
 
 #define NTP     10      /* t-points of the scenario (ntp in Code2) */
 #define NZONE   3       /* BS, core, capsule */
@@ -540,6 +541,666 @@ static void params_t1_out(FILE *f, const Params *P)
 #undef T1
 }
 
+/* ------------------------------------------------ formula (expression) */
+
+/* A small expression parser for user kernels: numbers, x, pi, e,
+   + - * / ^ (power, right-assoc.), unary minus, parentheses and
+   functions exp sqrt abs sin cos tan atan log (natural) log10. */
+enum { N_NUM, N_X, N_ADD, N_SUB, N_MUL, N_DIV, N_POW, N_NEG, N_FN };
+enum { F_EXP, F_SQRT, F_ABS, F_SIN, F_COS, F_TAN, F_ATAN, F_LOG, F_LOG10, F_COUNT };
+static const char *FN_NAME[F_COUNT] = {"exp", "sqrt", "abs", "sin", "cos", "tan", "atan", "log", "log10"};
+
+#define MAXNODE 256
+typedef struct { int op, fn, a, b; double v; } Node;
+typedef struct {
+    Node n[MAXNODE]; int nn, root;
+    const char *s; int pos;
+    char err[160];
+} Expr;
+
+static int ex_node(Expr *E, int op, int a, int b, double v, int fn)
+{
+    if (E->nn >= MAXNODE) { if (!E->err[0]) snprintf(E->err, sizeof E->err, "formula too long"); return 0; }
+    Node *d = &E->n[E->nn];
+    d->op = op; d->a = a; d->b = b; d->v = v; d->fn = fn;
+    return E->nn++;
+}
+static void ex_ws(Expr *E) { while (E->s[E->pos] == ' ' || E->s[E->pos] == '\t') E->pos++; }
+static int ex_sum(Expr *E);
+
+static int ex_atom(Expr *E)
+{
+    ex_ws(E);
+    const char *p = E->s + E->pos;
+    if (*p == '(') {
+        E->pos++;
+        int r = ex_sum(E);
+        ex_ws(E);
+        if (E->s[E->pos] != ')') { if (!E->err[0]) snprintf(E->err, sizeof E->err, "')' expected at position %d", E->pos + 1); return 0; }
+        E->pos++;
+        return r;
+    }
+    if (isdigit((unsigned char)*p) || (*p == '.' && isdigit((unsigned char)p[1]))) {
+        char *end;
+        double v = strtod(p, &end);
+        E->pos += (int)(end - p);
+        return ex_node(E, N_NUM, 0, 0, v, 0);
+    }
+    if (isalpha((unsigned char)*p)) {
+        char id[16]; int k = 0;
+        while ((isalnum((unsigned char)p[k]) || p[k] == '_') && k < 15) { id[k] = (char)tolower((unsigned char)p[k]); k++; }
+        id[k] = 0;
+        E->pos += k;
+        if (!strcmp(id, "x")) return ex_node(E, N_X, 0, 0, 0, 0);
+        if (!strcmp(id, "pi")) return ex_node(E, N_NUM, 0, 0, 3.14159265358979323846, 0);
+        if (!strcmp(id, "e")) return ex_node(E, N_NUM, 0, 0, 2.71828182845904523536, 0);
+        for (int f = 0; f < F_COUNT; f++)
+            if (!strcmp(id, FN_NAME[f])) {
+                ex_ws(E);
+                if (E->s[E->pos] != '(') { if (!E->err[0]) snprintf(E->err, sizeof E->err, "'(' expected after %s", id); return 0; }
+                int a = ex_atom(E);
+                return ex_node(E, N_FN, a, 0, 0, f);
+            }
+        if (!E->err[0]) snprintf(E->err, sizeof E->err, "unknown name \"%s\" (the variable is x)", id);
+        return 0;
+    }
+    if (!E->err[0])
+        snprintf(E->err, sizeof E->err, *p ? "unexpected '%c' at position %d" : "formula ends too early",
+                 *p, E->pos + 1);
+    return 0;
+}
+static int ex_unary(Expr *E);
+static int ex_pow(Expr *E)
+{
+    int a = ex_atom(E);
+    ex_ws(E);
+    if (E->s[E->pos] == '^' || (E->s[E->pos] == '*' && E->s[E->pos + 1] == '*')) {
+        E->pos += E->s[E->pos] == '^' ? 1 : 2;
+        int b = ex_unary(E);                       /* right-associative, 2^-x allowed */
+        return ex_node(E, N_POW, a, b, 0, 0);
+    }
+    return a;
+}
+static int ex_unary(Expr *E)
+{
+    ex_ws(E);
+    if (E->s[E->pos] == '-') { E->pos++; return ex_node(E, N_NEG, ex_unary(E), 0, 0, 0); }
+    if (E->s[E->pos] == '+') { E->pos++; return ex_unary(E); }
+    return ex_pow(E);
+}
+static int ex_prod(Expr *E)
+{
+    int a = ex_unary(E);
+    for (;;) {
+        ex_ws(E);
+        char c = E->s[E->pos];
+        if ((c == '*' && E->s[E->pos + 1] != '*') || c == '/') {
+            E->pos++;
+            a = ex_node(E, c == '*' ? N_MUL : N_DIV, a, ex_unary(E), 0, 0);
+        } else return a;
+    }
+}
+static int ex_sum(Expr *E)
+{
+    int a = ex_prod(E);
+    for (;;) {
+        ex_ws(E);
+        char c = E->s[E->pos];
+        if (c == '+' || c == '-') {
+            E->pos++;
+            a = ex_node(E, c == '+' ? N_ADD : N_SUB, a, ex_prod(E), 0, 0);
+        } else return a;
+    }
+}
+static int ex_compile(Expr *E, const char *s)
+{
+    memset(E, 0, sizeof *E);
+    E->s = s;
+    E->root = ex_sum(E);
+    ex_ws(E);
+    if (!E->err[0] && E->s[E->pos])
+        snprintf(E->err, sizeof E->err, "unexpected '%c' at position %d", E->s[E->pos], E->pos + 1);
+    E->s = NULL;
+    return E->err[0] == 0;
+}
+static double ex_eval(const Expr *E, int i, double x)
+{
+    const Node *d = &E->n[i];
+    switch (d->op) {
+    case N_NUM: return d->v;
+    case N_X:   return x;
+    case N_ADD: return ex_eval(E, d->a, x) + ex_eval(E, d->b, x);
+    case N_SUB: return ex_eval(E, d->a, x) - ex_eval(E, d->b, x);
+    case N_MUL: return ex_eval(E, d->a, x) * ex_eval(E, d->b, x);
+    case N_DIV: return ex_eval(E, d->a, x) / ex_eval(E, d->b, x);
+    case N_POW: return pow(ex_eval(E, d->a, x), ex_eval(E, d->b, x));
+    case N_NEG: return -ex_eval(E, d->a, x);
+    case N_FN: {
+        double a = ex_eval(E, d->a, x);
+        switch (d->fn) {
+        case F_EXP: return exp(a);   case F_SQRT: return sqrt(a); case F_ABS: return fabs(a);
+        case F_SIN: return sin(a);   case F_COS: return cos(a);   case F_TAN: return tan(a);
+        case F_ATAN: return atan(a); case F_LOG: return log(a);   case F_LOG10: return log10(a);
+        }
+    }
+    }
+    return 0;
+}
+
+/* --------------------------------------------------------------- settings */
+
+enum { K_GAUSS, K_LORENTZ, K_BOX, K_FORMULA };
+static const char *KIND_NAME[] = {"gauss", "lorentz", "box", "formula"};
+
+typedef struct {
+    double emin, emax;        /* [eV] */
+    int kind;
+    double w;                 /* FWHM (gauss, lorentz), full width (box), half window (formula) [eV] */
+    double H, h, norm;        /* half window, integration step, integral of K over the window */
+    char text[200];           /* formula text */
+    Expr ex;
+    int lineno;
+} Section;
+
+#define MAXE   256
+#define MAXSEC 32
+typedef struct {
+    int found;                /* settings.txt existed */
+    double lineE[MAXE]; char lineEs[MAXE][64]; int nlineE;
+    double opE[MAXE];   char opEs[MAXE][64];   int nopE;
+    double factor;
+    Section sec[MAXSEC]; int nsec;
+    char err[2000];
+} Settings;
+
+static void seterr(Settings *S, const char *fmt, ...)
+{
+    size_t l = strlen(S->err);
+    if (l + 2 >= sizeof S->err) return;
+    va_list ap;
+    va_start(ap, fmt);
+    vsnprintf(S->err + l, sizeof S->err - l, fmt, ap);
+    va_end(ap);
+    l = strlen(S->err);
+    if (l + 1 < sizeof S->err) { S->err[l] = '\n'; S->err[l + 1] = 0; }
+}
+
+static double kernel(const Section *s, double x)
+{
+    switch (s->kind) {
+    case K_GAUSS: {
+        double sg = s->w / 2.3548200450309493;           /* FWHM = 2 sqrt(2 ln2) sigma */
+        return exp(-0.5 * x * x / (sg * sg));
+    }
+    case K_LORENTZ: { double g = 0.5 * s->w; return g * g / (x * x + g * g); }
+    case K_BOX:     return fabs(x) <= 0.5 * s->w ? 1.0 : 0.0;
+    case K_FORMULA: return ex_eval(&s->ex, s->ex.root, x);
+    }
+    return 0;
+}
+
+static void section_prepare(Settings *S, Section *s)
+{
+    switch (s->kind) {
+    case K_GAUSS:   s->H = 3.0 * s->w;  s->h = s->w / 20;  break;   /* +-3 FWHM = +-7 sigma */
+    case K_LORENTZ: s->H = 50.0 * s->w; s->h = s->w / 20;  break;   /* wings: 99.4 % inside */
+    case K_BOX:     s->H = 0.5 * s->w;  s->h = s->w / 200; break;
+    case K_FORMULA: s->H = s->w;        s->h = s->w / 1000; break;
+    }
+    int n = 40000;
+    double dx = 2 * s->H / n, sum = 0;
+    for (int i = 0; i < n; i++) sum += kernel(s, -s->H + (i + 0.5) * dx);
+    s->norm = sum * dx;
+    if (!(s->norm > 0) || !isfinite(s->norm)) {
+        seterr(S, "settings.txt line %d: integral of the function over [-%s, %s] eV is %s, it must be > 0",
+               s->lineno, num(s->H), num(s->H), num(s->norm));
+        s->norm = 0;
+    }
+}
+
+static int parse_numbers(Settings *S, int ln, const char *p, double *v, char (*vs)[64], int *n)
+{
+    for (;;) {
+        while (*p && is_sep(*p)) p++;
+        if (!*p) return 1;
+        const char *q = p;
+        while (*q && !is_sep(*q)) q++;
+        char tok[64];
+        size_t len = (size_t)(q - p);
+        if (len >= sizeof tok) len = sizeof tok - 1;
+        memcpy(tok, p, len); tok[len] = 0;
+        char *end;
+        double x = strtod(tok, &end);
+        if (end == tok || *end) { seterr(S, "settings.txt line %d: \"%s\" is not a number", ln, tok); return 0; }
+        if (*n < MAXE) { v[*n] = x; snprintf(vs[*n], 64, "%s", tok); (*n)++; }
+        p = q;
+    }
+}
+
+static const char *SETTINGS_TEMPLATE =
+"# CollectResults: настройки. Файл лежит рядом с CollectResults.exe.\n"
+"# Строки, начинающиеся с #, - комментарии. Ключ = значение. Регистр ключей не важен.\n"
+"# Строки с одним ключом можно повторять: значения добавляются.\n"
+"# Всё ниже применяется ко всем расчётам в папке.\n"
+"\n"
+"# 1. Таблица \"УШИРЕНИЯ\": энергии фотона hvCeV [эВ] в точности как в CorLineInfo.dat,\n"
+"#    BSsLineInfo.dat, CapLineInfo.dat (первый столбец). Нет такой энергии - \"не найдено\".\n"
+"line_energies_eV =\n"
+"# пример: line_energies_eV = 13031.189 13084.100\n"
+"\n"
+"# 5. Таблица \"OPACITY\": энергии hvKeV [кэВ] в точности как в EffSpIns.dat (первый столбец).\n"
+"opacity_energies_keV =\n"
+"# пример: opacity_energies_keV = 13.20104\n"
+"\n"
+"# 3. На это число умножается колонка YieFr1 из Frames.dat (до конволюции).\n"
+"frames_factor = 1\n"
+"\n"
+"# 4. Конволюция YieFr1 (после умножения) по участкам спектра -> results\\<расчёт>_Spektrum.dat\n"
+"#    section = Emin Emax вид параметры      (Emin, Emax и ширины - в эВ)\n"
+"#      вид gauss   W   - Гаусс, W = FWHM\n"
+"#      вид lorentz W   - Лоренц, W = FWHM\n"
+"#      вид box     W   - прямоугольник полной ширины W\n"
+"#      вид formula H f(x) - своя функция f(x), x = E' - E [эВ], считается на [-H, H], вне - 0.\n"
+"#               Можно: числа, x, pi, e, + - * / ^, скобки, exp sqrt abs sin cos tan atan log log10.\n"
+"#    Каждая функция нормируется на 1 (интеграл по окну). Точка спектра E берёт функцию того\n"
+"#    участка, в который попадает (Emin <= E < Emax); точки вне всех участков не меняются.\n"
+"# примеры:\n"
+"# section = 12700 14000 gauss 20\n"
+"# section = 14000 20000 lorentz 10\n"
+"# section = 20000 26000 box 50\n"
+"# section = 26000 35000 formula 200 exp(-abs(x)/30)\n";
+
+static void read_settings(const wchar_t *path, Settings *S)
+{
+    memset(S, 0, sizeof *S);
+    S->factor = 1.0;
+    Lines L;
+    if (!read_lines(path, &L)) {
+        FILE *f = _wfopen(path, L"wb");
+        if (f) { fputs(SETTINGS_TEMPLATE, f); fclose(f); }
+        return;
+    }
+    S->found = 1;
+    for (int i = 0; i < L.n; i++) {
+        int ln = i + 1;
+        char *s = L.line[i];
+        while (*s == ' ' || *s == '\t') s++;
+        if (!*s || *s == '#') continue;
+        char *eq = strchr(s, '=');
+        if (!eq) { seterr(S, "settings.txt line %d: no '=' in \"%s\"", ln, s); continue; }
+        char key[40]; size_t k = 0;
+        for (char *p = s; p < eq && k + 1 < sizeof key; p++) if (*p != ' ' && *p != '\t') key[k++] = *p;
+        key[k] = 0;
+        char *val = eq + 1;
+        char *hash = strchr(val, '#');            /* comment after the value */
+        if (hash) *hash = 0;
+        while (*val == ' ' || *val == '\t') val++;
+        char *t = val + strlen(val);
+        while (t > val && (t[-1] == ' ' || t[-1] == '\t')) *--t = 0;
+        if (!_stricmp(key, "line_energies_eV"))
+            parse_numbers(S, ln, val, S->lineE, S->lineEs, &S->nlineE);
+        else if (!_stricmp(key, "opacity_energies_keV"))
+            parse_numbers(S, ln, val, S->opE, S->opEs, &S->nopE);
+        else if (!_stricmp(key, "frames_factor")) {
+            char *end;
+            double v = strtod(val, &end);
+            while (*end == ' ' || *end == '\t') end++;
+            if (end == val || *end) seterr(S, "settings.txt line %d: frames_factor \"%s\" is not a number", ln, val);
+            else S->factor = v;
+        } else if (!_stricmp(key, "section")) {
+            if (S->nsec >= MAXSEC) { seterr(S, "settings.txt line %d: more than %d sections", ln, MAXSEC); continue; }
+            Section *c = &S->sec[S->nsec];
+            memset(c, 0, sizeof *c);
+            c->lineno = ln;
+            char kind[16]; int used = 0;
+            if (sscanf(val, "%lf %lf %15s %lf %n", &c->emin, &c->emax, kind, &c->w, &used) < 4) {
+                seterr(S, "settings.txt line %d: section needs: Emin Emax kind width", ln);
+                continue;
+            }
+            c->kind = -1;
+            for (int q = 0; q < 4; q++) if (!_stricmp(kind, KIND_NAME[q])) c->kind = q;
+            if (c->kind < 0) { seterr(S, "settings.txt line %d: unknown kind \"%s\" (gauss, lorentz, box, formula)", ln, kind); continue; }
+            if (!(c->emax > c->emin)) { seterr(S, "settings.txt line %d: Emax must be > Emin", ln); continue; }
+            if (!(c->w > 0)) { seterr(S, "settings.txt line %d: width must be > 0", ln); continue; }
+            const char *rest = val + used;
+            if (c->kind == K_FORMULA) {
+                if (!*rest) { seterr(S, "settings.txt line %d: formula is missing after H", ln); continue; }
+                snprintf(c->text, sizeof c->text, "%s", rest);
+                if (!ex_compile(&c->ex, c->text)) {
+                    seterr(S, "settings.txt line %d: formula \"%s\": %s", ln, c->text, c->ex.err);
+                    continue;
+                }
+            } else if (*rest) {
+                seterr(S, "settings.txt line %d: extra text \"%s\" ignored", ln, rest);
+            }
+            section_prepare(S, c);
+            if (c->norm > 0) S->nsec++;
+        } else {
+            seterr(S, "settings.txt line %d: unknown key \"%s\"", ln, key);
+        }
+    }
+    for (int a = 0; a < S->nsec; a++)
+        for (int b = a + 1; b < S->nsec; b++)
+            if (S->sec[a].emin < S->sec[b].emax && S->sec[b].emin < S->sec[a].emax)
+                seterr(S, "settings.txt lines %d and %d: sections overlap; in the overlap the first one is used",
+                       S->sec[a].lineno, S->sec[b].lineno);
+    free_lines(&L);
+}
+
+static void settings_out(FILE *f, const Settings *S)
+{
+    fprintf(f, "Settings (settings.txt)%s\n", S->found ? "" : ": file was missing, a template was written; defaults used");
+    fprintf(f, "  line_energies_eV     ");
+    if (!S->nlineE) fprintf(f, " (none)");
+    for (int i = 0; i < S->nlineE; i++) fprintf(f, " %s", S->lineEs[i]);
+    fprintf(f, "\n  opacity_energies_keV ");
+    if (!S->nopE) fprintf(f, " (none)");
+    for (int i = 0; i < S->nopE; i++) fprintf(f, " %s", S->opEs[i]);
+    fprintf(f, "\n  frames_factor         %s\n", num(S->factor));
+    if (!S->nsec) fprintf(f, "  sections              (none: Spektrum.dat = YieFr1 * frames_factor)\n");
+    for (int i = 0; i < S->nsec; i++) {
+        const Section *c = &S->sec[i];
+        fprintf(f, "  section %d: %s - %s eV  %s ", i + 1, num(c->emin), num(c->emax), KIND_NAME[c->kind]);
+        if (c->kind == K_FORMULA) fprintf(f, "f(x) = %s on [-%s, %s] eV", c->text, num(c->w), num(c->w));
+        else fprintf(f, "%s %s eV, window +-%s eV", c->kind == K_BOX ? "width" : "FWHM", num(c->w), num(c->H));
+        fprintf(f, "\n");
+    }
+    if (S->err[0]) fprintf(f, "  Problems in settings.txt:\n%s", S->err);
+}
+
+/* ------------------------------------------------- numeric table files */
+
+/* Data lines of a Code2 table: lines whose first token is a number.
+   Returns rows; v[r*nc + c] for c < nc; lines with fewer numbers are skipped. */
+typedef struct { int nr, nc; double *v; int bad; } Table;
+
+/* strtod for a data value; a word such as "Info" (read by strtod as inf) is not a number */
+static double data_num(const char *s, char **end)
+{
+    const char *p = s;
+    while (*p == ' ' || *p == '\t') p++;
+    const char *q = p;
+    if (*q == '-' || *q == '+') q++;
+    if (!(isdigit((unsigned char)*q) || (*q == '.' && isdigit((unsigned char)q[1])))) { *end = (char *)s; return 0; }
+    return strtod(p, end);
+}
+
+static int read_table(const wchar_t *path, int nc, Table *T)
+{
+    T->nr = 0; T->nc = nc; T->v = NULL; T->bad = 0;
+    Lines L;
+    if (!read_lines(path, &L)) return 0;
+    T->v = malloc((size_t)(L.n + 1) * nc * sizeof(double));
+    for (int i = 0; i < L.n; i++) {
+        const char *p = L.line[i];
+        char *end;
+        double x = data_num(p, &end);
+        if (end == p) continue;                   /* header */
+        double *r = T->v + (size_t)T->nr * nc;
+        r[0] = x;
+        int c = 1;
+        for (; c < nc; c++) {
+            p = end;
+            r[c] = data_num(p, &end);
+            if (end == p) break;
+        }
+        if (c < nc) { T->bad++; continue; }
+        T->nr++;
+    }
+    free_lines(&L);
+    return 1;
+}
+
+static int same_energy(double a, double b) { return fabs(a - b) <= 1e-9 * (fabs(b) > 1 ? fabs(b) : 1); }
+
+/* ---------------------------------------------------- per-run computations */
+
+typedef struct {
+    int ok;
+    double ti;                /* time step whose ti < tiInf <= ti + tstep [s] */
+    double R[3];              /* [um] */
+    double ni[NZONE];         /* element #1 [i/cc] */
+    double V[NZONE];          /* BS, core, capsule [cm3] */
+    char note[200];
+} AtInf;
+
+static void at_tiInf(const Params *P, AtInf *A)
+{
+    memset(A, 0, sizeof *A);
+    double ts = P->tstep > P->FrL / 10 ? P->FrL / 10 : P->tstep;
+    ts *= (1. - 1.e-7);                            /* as Code2 does */
+    if (!(ts > 0)) { snprintf(A->note, sizeof A->note, "tstep <= 0"); return; }
+    double tf = P->strt, ti;
+    long n = 0;
+    for (;;) {
+        ti = tf; tf = ti + ts;
+        if (ti >= P->stop || ++n > 100000000L) {
+            snprintf(A->note, sizeof A->note, "tiInf = %s ps is not reached before Stop time %s ps",
+                     num(P->tiInf * 1e12), num(P->stop * 1e12));
+            return;
+        }
+        if (ti < P->tiInf && P->tiInf <= tf) break;
+    }
+    A->ti = ti;
+    int i = -1;
+    for (int k = 0; k < NTP - 1; k++) if (P->t[k] <= ti && ti < P->t[k + 1]) i = k;
+    if (i < 0) { snprintf(A->note, sizeof A->note, "ti = %s ps is outside the t-points", num(ti * 1e12)); return; }
+    double fr = (ti - P->t[i]) / (P->t[i + 1] - P->t[i]);
+#define LIN(a) ((a)[i] + ((a)[i + 1] - (a)[i]) * fr)
+    for (int j = 0; j < 3; j++) A->R[j] = LIN(P->R[j]);
+    for (int z = 0; z < NZONE; z++) A->ni[z] = LIN(P->ni[z][0]);
+#undef LIN
+    double c = 4.0 / 3.0 * 3.14159265358979323846, r[3];
+    for (int j = 0; j < 3; j++) r[j] = A->R[j] * 1e-4;   /* um -> cm */
+    A->V[0] = c * r[0] * r[0] * r[0];                     /* BS: sphere R1 (not times Nbs) */
+    A->V[1] = c * r[1] * r[1] * r[1];                     /* core: sphere R2 */
+    A->V[2] = c * (r[2] * r[2] * r[2] - r[1] * r[1] * r[1]);   /* capsule: V3 - V2 */
+    A->ok = 1;
+}
+
+/* 1. BROADENING: lines of ...LineInfo.dat with hvCeV equal to the given energies */
+static void table_broadening(FILE *f, const wchar_t *dir, const Settings *S, const char *num_label)
+{
+    static const wchar_t *FILE_W[3] = {L"CorLineInfo.dat", L"BSsLineInfo.dat", L"CapLineInfo.dat"};
+    static const char *FILE_A[3] = {"CorLineInfo.dat", "BSsLineInfo.dat", "CapLineInfo.dat"};
+    static const char *ZN[3] = {"core", "BS", "capsule"};
+    fprintf(f, "%s BROADENING (FWHM [eV]); hvCeV [eV] as entered in settings.txt\n", num_label);
+    if (!S->nlineE) { fprintf(f, "  no energies given (line_energies_eV in settings.txt)\n\n"); return; }
+    for (int q = 0; q < 3; q++) {
+        wchar_t p[MAX_PATH * 2];
+        swprintf(p, MAX_PATH * 2, L"%ls\\%ls", dir, FILE_W[q]);
+        fprintf(f, "\n  %s (%s)\n", FILE_A[q], ZN[q]);
+        Lines L;
+        if (!read_lines(p, &L)) { fprintf(f, "  file not found\n"); continue; }
+        fprintf(f, "  %10s %9s %9s %9s %11s %7s %4s %10s   %s\n",
+                "hvCeV", "Gauss", "Lorentz", "Voigt", "PopUpper", "flu", "SpS", "Lambda(A)", "Upper -> Lower");
+        for (int e = 0; e < S->nlineE; e++) {
+            int found = 0;
+            for (int i = 0; i < L.n; i++) {
+                const char *s = L.line[i];
+                char *end;
+                double hv = data_num(s, &end);
+                if (end == s || !same_energy(S->lineE[e], hv)) continue;
+                /* tokens: hv ChE SpS Lambda  <upper/lower text>  Gauss Baranger Lorentz Voigt PopUpper flu */
+                char buf[512];
+                snprintf(buf, sizeof buf, "%s", s);
+                char *tok[80]; int nt = 0;
+                for (char *t = strtok(buf, " \t"); t && nt < 80; t = strtok(NULL, " \t")) tok[nt++] = t;
+                if (nt < 10) continue;
+                char tr[256] = "";
+                size_t tl = 0;
+                for (int k = 4; k < nt - 6 && tl + 40 < sizeof tr; k++) {
+                    int lower_start = k > 4 && tok[k][strlen(tok[k]) - 1] == '=';
+                    tl += snprintf(tr + tl, sizeof tr - tl, "%s%s", k == 4 ? "" : lower_start ? " -> " : " ", tok[k]);
+                }
+                fprintf(f, "  %10s %9s %9s %9s %11s %7s %4s %10s   %s\n",
+                        tok[0], tok[nt - 6], tok[nt - 4], tok[nt - 3], tok[nt - 2], tok[nt - 1],
+                        tok[2], tok[3], tr);
+                found++;
+            }
+            if (!found) fprintf(f, "  %10s  not found\n", S->lineEs[e]);
+        }
+        free_lines(&L);
+    }
+    fprintf(f, "\n");
+}
+
+/* 2. LOSSES: integrals of emisFB, emisBB, emisFF, emiTot over hv */
+static void table_losses(FILE *f, const wchar_t *dir, const AtInf *A, const Table *eff)
+{
+    static const wchar_t *FILE_W[3] = {L"BSemiAbso.dat", L"CAPemiAbso.dat", L"COREemiAbso.dat"};
+    static const char *ROW[3] = {"BS", "CAP", "CORE"};
+    static const int ZONE[3] = {0, 2, 1};            /* row -> zone index BS, core, capsule */
+    double I[3][4] = {{0}};
+    int have[3] = {0}, used_eff = 0;
+    char miss[200] = "";
+    const double FOURPI = 4 * 3.14159265358979323846;
+    for (int q = 0; q < 3; q++) {
+        wchar_t p[MAX_PATH * 2];
+        swprintf(p, MAX_PATH * 2, L"%ls\\%ls", dir, FILE_W[q]);
+        Table T;
+        if (!read_table(p, 9, &T) || T.nr < 2) {
+            snprintf(miss + strlen(miss), sizeof miss - strlen(miss), " %s", utf8(FILE_W[q]));
+            free(T.v);
+            continue;
+        }
+        /* hvKeV in ...emiAbso.dat has 4 decimals only: that is coarse for the fine
+           grid near the spectral window. EffSpIns.dat has the same grid with 5 decimals. */
+        int use_eff = eff && eff->nr == T.nr;
+        for (int i = 0; use_eff && i < T.nr; i++)
+            if (fabs(eff->v[(size_t)i * eff->nc] - T.v[(size_t)i * 9]) > 0.6e-4) use_eff = 0;
+        if (use_eff) used_eff++;
+        for (int i = 0; i + 1 < T.nr; i++) {
+            double e0 = use_eff ? eff->v[(size_t)i * eff->nc] : T.v[(size_t)i * 9];
+            double e1 = use_eff ? eff->v[(size_t)(i + 1) * eff->nc] : T.v[(size_t)(i + 1) * 9];
+            double dE = (e1 - e0) * 1e3;                         /* keV -> eV */
+            for (int c = 0; c < 4; c++)
+                I[q][c] += 0.5 * dE * (T.v[(size_t)i * 9 + 1 + c] + T.v[(size_t)(i + 1) * 9 + 1 + c]);
+        }
+        for (int c = 0; c < 4; c++) I[q][c] *= FOURPI;          /* W/cc/sr -> W/cc */
+        have[q] = 1;
+        free(T.v);
+    }
+    fprintf(f, "2. LOSSES: 4pi * integral over all hv (trapezoids, dhv in eV) of emisFB, emisBB, emisFF, emiTot\n"
+               "   [W/cc/sr/eV] from ...emiAbso.dat, times zone volume (see 6) -> [W]\n");
+    if (miss[0]) fprintf(f, "  files not found or empty:%s\n", miss);
+    if (used_eff) fprintf(f, "  hv grid taken from EffSpIns.dat (same grid, 5 decimals instead of 4)\n");
+    if (!A->ok) fprintf(f, "  zone volumes unknown (%s): only W/cc is given\n", A->note);
+    fprintf(f, "  %-6s %12s %12s %12s %12s %14s\n", "Zone", "emisFB", "emisBB", "emisFF", "emiTot", "Volume[cm3]");
+    double tot[4] = {0};
+    if (A->ok) {
+        for (int q = 0; q < 3; q++) {
+            fprintf(f, "  %-6s", ROW[q]);
+            for (int c = 0; c < 4; c++) {
+                double w = I[q][c] * A->V[ZONE[q]];
+                tot[c] += w;
+                if (have[q]) fprintf(f, " %12.4E", w); else fprintf(f, " %12s", "-");
+            }
+            fprintf(f, " %14.4E\n", A->V[ZONE[q]]);
+        }
+        fprintf(f, "  %-6s", "TOTAL");
+        for (int c = 0; c < 4; c++)
+            if (have[0] || have[1] || have[2]) fprintf(f, " %12.4E", tot[c]); else fprintf(f, " %12s", "-");
+        fprintf(f, "   [W]\n");
+    }
+    fprintf(f, "  per cm3 (4pi * integral) [W/cc]:\n");
+    for (int q = 0; q < 3; q++) {
+        fprintf(f, "  %-6s", ROW[q]);
+        for (int c = 0; c < 4; c++)
+            if (have[q]) fprintf(f, " %12.4E", I[q][c]); else fprintf(f, " %12s", "-");
+        fprintf(f, "\n");
+    }
+    fprintf(f, "\n");
+}
+
+/* 5. OPACITY: rows of EffSpIns.dat with hvKeV equal to the given energies */
+static void table_opacity(FILE *f, const Table *eff, const Settings *S)
+{
+    fprintf(f, "5. OPACITY from EffSpIns.dat; hvKeV [keV] as entered in settings.txt\n");
+    if (!S->nopE) { fprintf(f, "  no energies given (opacity_energies_keV in settings.txt)\n\n"); return; }
+    if (!eff) { fprintf(f, "  EffSpIns.dat not found or empty\n\n"); return; }
+    fprintf(f, "  %10s %11s %11s %11s\n", "hvKeV", "abRbs", "abRcore", "abR3mR2");
+    for (int e = 0; e < S->nopE; e++) {
+        int found = 0;
+        for (int i = 0; i < eff->nr; i++) {
+            const double *r = eff->v + (size_t)i * eff->nc;
+            if (!same_energy(S->opE[e], r[0])) continue;
+            fprintf(f, "  %10.5f %11.4E %11.4E %11.4E\n", r[0], r[4], r[5], r[6]);
+            found++;
+        }
+        if (!found) fprintf(f, "  %10s  not found\n", S->opEs[e]);
+    }
+    fprintf(f, "\n");
+}
+
+/* 6. Number of ions of element #1 */
+static void table_ions(FILE *f, const Params *P, const AtInf *A)
+{
+    fprintf(f, "6. NUMBER OF IONS of %s (element #1) = ni * zone volume\n", elname(P, 0));
+    if (!A->ok) { fprintf(f, "  not available: %s\n\n", A->note); return; }
+    fprintf(f, "  R1 = %s um, R2 = %s um, R3 = %s um\n", num(A->R[0]), num(A->R[1]), num(A->R[2]));
+    fprintf(f, "  V(BS) = sphere R1 (not times Nbs), V(CORE) = sphere R2, V(CAP) = V(sphere R3) - V(sphere R2)\n");
+    fprintf(f, "  %-6s %14s %14s %14s\n", "Zone", "ni [i/cc]", "Volume [cm3]", "N ions");
+    static const char *ROW[3] = {"BS", "CAP", "CORE"};
+    static const int ZONE[3] = {0, 2, 1};
+    double tot = 0;
+    for (int q = 0; q < 3; q++) {
+        int z = ZONE[q];
+        double N = A->ni[z] * A->V[z];
+        tot += N;
+        fprintf(f, "  %-6s %14.4E %14.4E %14.4E\n", ROW[q], A->ni[z], A->V[z], N);
+    }
+    fprintf(f, "  %-6s %14s %14s %14.4E\n\n", "TOTAL", "", "", tot);
+}
+
+/* 3+4. Frames.dat YieFr1 * factor, convolved by sections -> Spektrum.dat */
+static int write_spektrum(const wchar_t *frpath, const wchar_t *outpath, const Settings *S, char *msg, size_t msz)
+{
+    Table T;
+    if (!read_table(frpath, 2, &T) || T.nr < 2) { free(T.v); snprintf(msg, msz, "Frames.dat has no data"); return 0; }
+    int n = T.nr;
+    double *E = malloc(n * sizeof(double)), *y = malloc(n * sizeof(double)), *r = malloc(n * sizeof(double));
+    for (int i = 0; i < n; i++) { E[i] = T.v[2 * i] * 1e3; y[i] = T.v[2 * i + 1] * S->factor; }
+    free(T.v);
+    int nconv = 0;
+    for (int i = 0; i < n; i++) {
+        const Section *s = NULL;
+        for (int k = 0; k < S->nsec; k++)
+            if (S->sec[k].emin <= E[i] && E[i] < S->sec[k].emax) { s = &S->sec[k]; break; }
+        if (!s) { r[i] = y[i]; continue; }
+        nconv++;
+        double lo = E[i] - s->H, hi = E[i] + s->H, sum = 0, ksum = 0;
+        /* first interval that may overlap: binary search for E[j] <= lo */
+        int a = 0, b = n - 1;
+        while (b - a > 1) { int m = (a + b) / 2; if (E[m] <= lo) a = m; else b = m; }
+        for (int j = a; j + 1 < n && E[j] < hi; j++) {
+            double x0 = E[j] > lo ? E[j] : lo, x1 = E[j + 1] < hi ? E[j + 1] : hi;
+            if (x1 <= x0) continue;
+            int m = (int)ceil((x1 - x0) / s->h);
+            if (m < 1) m = 1;
+            double dx = (x1 - x0) / m, de = E[j + 1] - E[j];
+            for (int k = 0; k < m; k++) {
+                double x = x0 + (k + 0.5) * dx;
+                double yy = y[j] + (y[j + 1] - y[j]) * (x - E[j]) / de;   /* linear between points */
+                double kv = kernel(s, x - E[i]);
+                sum += kv * yy * dx;
+                ksum += kv * dx;
+            }
+        }
+        /* divide by the integral of K over the part of the window inside the data:
+           = s->norm inside the spectrum, smaller near its ends (no false drop there) */
+        r[i] = ksum > 0 ? sum / ksum : y[i];
+    }
+    FILE *f = _wfopen(outpath, L"w");
+    if (!f) { snprintf(msg, msz, "cannot write"); free(E); free(y); free(r); return 0; }
+    fprintf(f, "   hvKeV      Spektrum\n");
+    for (int i = 0; i < n; i++) fprintf(f, " %10.6f  %.4E\n", E[i] / 1e3, r[i]);
+    fclose(f);
+    snprintf(msg, msz, "%d points, %d of them convolved", n, nconv);
+    free(E); free(y); free(r);
+    return 1;
+}
+
 /* ----------------------------------------------------------- directories */
 
 typedef struct { wchar_t name[MAX_PATH]; } Dir;
@@ -646,11 +1307,20 @@ int wmain(void)
     }
     qsort(dirs, nd, sizeof dirs[0], cmp_dir);
 
+    static Settings S;
+    swprintf(path, MAX_PATH * 2, L"%ls\\settings.txt", base);
+    read_settings(path, &S);
+
     SYSTEMTIME now; GetLocalTime(&now);
     fprintf(log, "CollectResults: Code2 results in %s\n", utf8(base));
     fprintf(log, "Date: %04d-%02d-%02d %02d:%02d\n", now.wYear, now.wMonth, now.wDay, now.wHour, now.wMinute);
     fprintf(log, "Subfolders found: %d\n\n", nd);
-    con("Folder: %s\nSubfolders: %d\n\n", utf8(base), nd);
+    settings_out(log, &S);
+    fprintf(log, "\n");
+    con("Folder: %s\nSubfolders: %d\n", utf8(base), nd);
+    if (!S.found) con("settings.txt not found: a template was written next to the exe, defaults used.\n");
+    if (S.err[0]) con("Problems in settings.txt (see results\\log.txt):\n%s", S.err);
+    con("\n");
 
     /* pass 1: short table; pass 2: details */
     static int status[4096];      /* 0 no Code2 files, 1 inputs only, 2 results */
@@ -752,6 +1422,45 @@ int wmain(void)
             frames_out(f, fr, &nz);
             fclose(f);
         }
+
+        /* tables (tasks 1, 2, 5, 6) and Spektrum.dat (tasks 3, 4) */
+        wchar_t rundir[MAX_PATH * 2], tp[MAX_PATH * 2];
+        swprintf(rundir, MAX_PATH * 2, L"%ls\\%ls", base, dirs[d].name);
+        AtInf A;
+        if (P[d].ok) at_tiInf(&P[d], &A);
+        else { memset(&A, 0, sizeof A); snprintf(A.note, sizeof A.note, "Params2.inp not read"); }
+        Table effT, *eff = NULL;
+        swprintf(tp, MAX_PATH * 2, L"%ls\\EffSpIns.dat", rundir);
+        if (read_table(tp, 7, &effT) && effT.nr > 0) eff = &effT;
+        swprintf(tp, MAX_PATH * 2, L"%ls\\%ls_tables.txt", resdir, dirs[d].name);
+        FILE *ft = _wfopen(tp, L"w");
+        if (ft) {
+            fprintf(ft, "Code2 run: %s\n", nm);
+            if (P[d].ok) {
+                fprintf(ft, "Code2 writes ...LineInfo.dat, ...emiAbso.dat and EffSpIns.dat at tiInf = %s ps\n",
+                        num(P[d].tiInf * 1e12));
+                if (A.ok)
+                    fprintf(ft, "(time step ti = %s ps with ti < tiInf <= ti+tstep); R and ni below are at this ti,\n"
+                                "linear between t-points as in Code2.\n", num(A.ti * 1e12));
+            }
+            fprintf(ft, "\n");
+            table_broadening(ft, rundir, &S, "1.");
+            table_losses(ft, rundir, &A, eff);
+            fprintf(ft, "3-4. Frames.dat: YieFr1 * %s, convolved -> results\\%s_Spektrum.dat\n\n", num(S.factor), nm);
+            table_opacity(ft, eff, &S);
+            table_ions(ft, &P[d], &A);
+            fclose(ft);
+            fprintf(log, "Written: results\\%s_tables.txt\n", nm);
+        } else fprintf(log, "ERROR: cannot write %s\n", utf8(tp));
+        if (!A.ok) fprintf(log, "WARNING: zone volumes not available: %s\n", A.note);
+        if (eff) free(effT.v);
+        swprintf(tp, MAX_PATH * 2, L"%ls\\%ls_Spektrum.dat", resdir, dirs[d].name);
+        char msg[120];
+        wchar_t frp[MAX_PATH * 2];
+        swprintf(frp, MAX_PATH * 2, L"%ls\\Frames.dat", rundir);
+        if (write_spektrum(frp, tp, &S, msg, sizeof msg))
+            fprintf(log, "Written: results\\%s_Spektrum.dat (%s)\n", nm, msg);
+        else fprintf(log, "Spektrum.dat not written: %s\n", msg);
     }
     fclose(log);
 
