@@ -22,19 +22,26 @@ folder "results" next to the exe and writes into it:
                       (3 zones). If the e-beam is not zero, 6 more lines
                       (centre, width). The value is the last field of the line.
         empty line
-        the "hvKeV YieFr1" header and the first two columns of Frames.dat,
-        exactly as they are in Frames.dat.
+        the "hvKeV YieFr1 x40000" header, the first two columns of Frames.dat
+        exactly as they are in Frames.dat, and column 3 = column 2 *
+        column3_factor (40000 by default).
 
   results\<subfolder name>_tables.txt
-      Tables for reading by people:
+      Tables for reading by people. At the top: the run parameters at t1,
+      as in <subfolder name>.txt.
         1. BROADENING  from CorLineInfo.dat, BSsLineInfo.dat, CapLineInfo.dat:
-                       Gauss, Lorentz, Voigt, PopUpper, flu (and SpS, Lambda,
-                       Upper -> Lower) for the hvCeV [eV] given in settings.txt.
+                       all width columns except Baranger (older Code2: Gauss,
+                       Lorentz, Voigt; newer: viaTi, via3D, Lorentz, Voigt),
+                       PopUpper, flu (and SpS, Lambda, Upper -> Lower) for the
+                       hvCeV [eV] given in settings.txt. Columns are found by
+                       the header of the file.
                        The energy must be exactly as in the file, else "not found".
-        2. LOSSES      4pi * integral over all hv of emisFB, emisBB, emisFF,
-                       emiTot [W/cc/sr/eV] from BSemiAbso.dat, CAPemiAbso.dat,
-                       COREemiAbso.dat, times the zone volume -> W. Rows BS, CAP,
-                       CORE, TOTAL; below them the same per cm3.
+        2. LOSSES      from BSemiAbso.dat, CAPemiAbso.dat, COREemiAbso.dat.
+                       Upper table: integral over all hv of emisFB, emisBB,
+                       emisFF, emiTot [W/cc/sr/eV] -> [W/cc/sr], rows BS, CAP,
+                       CORE, and the zone volume. Lower table: energy per frame
+                       [J] = integral * 4pi * volume * FrL (frame duration from
+                       Params2.inp), rows BS, CAP, CORE, TOTAL.
         5. OPACITY     abRbs, abRcore, abR3mR2 from EffSpIns.dat for the hvKeV
                        [keV] given in settings.txt (exactly as in the file).
         6. IONS        number of ions of element #1 = ni * zone volume;
@@ -43,14 +50,25 @@ folder "results" next to the exe and writes into it:
       R and ni are taken at the time step when Code2 prints these files
       (ti < tiInf <= ti+tstep), linear between t-points as in Code2.
 
+  results\<subfolder name>_tables_short.txt
+      The same, but the tables hold only the active plasma zones: BS is left
+      out if R1 < active_min_R1_um (0.01 um) whatever its density; CORE and
+      CAP are left out if the electron density Dene (CoreInfo.dat, CapInfo.dat
+      at the print time step) < active_min_ne (1E14 e/cc). A zone without its
+      ...Info.dat is kept. TOTAL sums the active zones only.
+
   results\<subfolder name>_Spektrum.dat
       YieFr1 of Frames.dat times frames_factor, convolved section by section
-      with the functions from settings.txt. Columns hvKeV, Spektrum.
+      with the functions from settings.txt. Columns hvKeV, Spektrum and
+      column 3 = Spektrum * column3_factor (40000 by default).
 
 settings.txt (next to the exe; a commented template is written if missing)
   line_energies_eV     = 13031.189 13084.100
   opacity_energies_keV = 13.20104
   frames_factor        = 2
+  column3_factor       = 40000            column 3 = column 2 * this number
+  active_min_R1_um     = 0.01             BS is active if R1 >= this [um]
+  active_min_ne        = 1e14             CORE, CAP are active if ne >= this [e/cc]
   section = 12700 14000 gauss 20          FWHM [eV]
   section = 14000 20000 lorentz 10        FWHM [eV]
   section = 20000 26000 box 50            full width [eV]
@@ -72,7 +90,9 @@ Subfolder status
 
 How to run
 ----------
-1. Put CollectResults.exe into the folder that holds the Code2 run folders:
+1. Put CollectResults.exe into the folder that holds the Code2 run folders
+   (or into one run folder: if Params2.inp or Frames.dat lies next to the exe,
+   that folder is taken as the only run and results\ is written there):
 
      MyRuns\
        CollectResults.exe

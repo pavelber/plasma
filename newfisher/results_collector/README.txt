@@ -7,6 +7,10 @@ CollectResults.exe кладут в папку, в которой подпапк�
 разными параметрами, и запускают двойным щелчком в Проводнике. Аргументы
 командной строки не нужны. Программа работает в той папке, где лежит exe.
 
+Можно положить exe и прямо в папку одного счёта: если рядом с exe лежит
+Params2.inp или Frames.dat, программа считает эту папку одним расчётом
+(подпапки не смотрит) и пишет results\ в эту же папку; имя расчёта - имя папки.
+
 Она создаёт там папку results и пишет в неё:
 
   results\log.txt
@@ -22,22 +26,27 @@ CollectResults.exe кладут в папку, в которой подпапк�
                         TD [eV] или u3D [cm/s] (3 зоны), e-beam part (3 зоны);
                         если e-beam не нулевой, ещё 6 строк (centre, width).
                         Значение - последнее поле строки.
-        далее           пустая строка, заголовок "hvKeV YieFr1" и две первые колонки Frames.dat
-                        в том же виде, как в Frames.dat.
+        далее           пустая строка, заголовок "hvKeV YieFr1 x40000", две первые колонки
+                        Frames.dat в том же виде, как в Frames.dat, и колонка 3 =
+                        колонка 2 * column3_factor (по умолчанию 40000).
       Полное описание (все 10 t-точек, время, замечания) - в log.txt.
 
   results\<имя подпапки>_tables.txt
-      таблицы для людей:
+      таблицы для людей. В начале - параметры счёта в t1, как в <имя подпапки>.txt.
         1. УШИРЕНИЯ   из CorLineInfo.dat, BSsLineInfo.dat, CapLineInfo.dat: для энергий
-                      hvCeV [эВ] из settings.txt - Gauss, Lorentz, Voigt, PopUpper, flu
-                      (и для справки SpS, Lambda, переход Upper -> Lower). Энергия
+                      hvCeV [эВ] из settings.txt - все колонки ширин, кроме Baranger
+                      (старый Code2: Gauss, Lorentz, Voigt; новый: viaTi, via3D,
+                      Lorentz, Voigt), PopUpper, flu и для справки SpS, Lambda,
+                      переход Upper -> Lower. Колонки находятся по заголовку файла. Энергия
                       ищется точно, как в файле; две линии с одной энергией - обе
                       строки; нет такой энергии - "not found".
-        2. ПОТЕРИ     из BSemiAbso.dat, CAPemiAbso.dat, COREemiAbso.dat: 4pi * интеграл
-                      по всем hv (трапеции, dhv в эВ) от emisFB, emisBB, emisFF, emiTot
-                      [Вт/см3/ср/эВ], умноженный на объём зоны -> Вт. Строки BS, CAP,
-                      CORE, TOTAL; ниже те же интегралы на см3. Сетка hv берётся из
-                      EffSpIns.dat (та же сетка, но 5 знаков вместо 4).
+        2. ПОТЕРИ     из BSemiAbso.dat, CAPemiAbso.dat, COREemiAbso.dat. Верхняя
+                      таблица: интеграл по всем hv (трапеции, dhv в эВ) от emisFB,
+                      emisBB, emisFF, emiTot [Вт/см3/ср/эВ] -> [Вт/см3/ср], строки BS,
+                      CAP, CORE и колонка с объёмом зоны. Нижняя таблица: энергия за
+                      кадр [Дж] = интеграл * 4pi * объём * FrL (FrL - длительность
+                      кадра из Params2.inp, обычно 25 пс), строки BS, CAP, CORE, TOTAL.
+                      Сетка hv берётся из EffSpIns.dat (та же сетка, но 5 знаков вместо 4).
         5. OPACITY    из EffSpIns.dat: для энергий hvKeV [кэВ] из settings.txt -
                       abRbs, abRcore, abR3mR2. Энергия ищется точно, как в файле.
         6. ЧИСЛО ИОНОВ элемента #1 (основного) = ni * объём зоны:
@@ -47,9 +56,19 @@ CollectResults.exe кладут в папку, в которой подпапк�
       которого ti < tiInf <= ti+tstep (tiInf из Params2.inp), линейно между
       t-точками, как в Code2.
 
+  results\<имя подпапки>_tables_short.txt
+      то же, но в таблицах только активные слои плазмы:
+        BS не включается, если R1 < active_min_R1_um (0.01 мкм) при любой плотности;
+        CORE и CAP не включаются, если электронная плотность Dene < active_min_ne
+        (1E14 e/cc). Dene берётся из CoreInfo.dat и CapInfo.dat в момент печати
+        таблиц (шаг ti, см. выше). Если такого файла нет, слой оставляется.
+      TOTAL - сумма только по активным слоям. В начале обоих файлов перечислено,
+      какие слои активны и почему.
+
   results\<имя подпапки>_Spektrum.dat
       пункты 3-4: колонка YieFr1 из Frames.dat, умноженная на frames_factor и
-      свёрнутая с функциями участков из settings.txt. Две колонки: hvKeV, Spektrum.
+      свёрнутая с функциями участков из settings.txt. Колонки: hvKeV, Spektrum и
+      колонка 3 = Spektrum * column3_factor (по умолчанию 40000).
 
 Настройки: settings.txt
 -----------------------
@@ -60,6 +79,9 @@ CollectResults.exe кладут в папку, в которой подпапк�
   line_energies_eV     = 13031.189 13084.100     энергии для таблицы 1
   opacity_energies_keV = 13.20104                энергии для таблицы 5
   frames_factor        = 2                       множитель YieFr1
+  column3_factor       = 40000                   колонка 3 = колонка 2 * это число
+  active_min_R1_um     = 0.01                    BS активен, если R1 >= этого [мкм]
+  active_min_ne        = 1e14                    CORE, CAP активны, если ne >= этого [e/cc]
   section = 12700 14000 gauss 20                 Гаусс, FWHM 20 эВ
   section = 14000 20000 lorentz 10               Лоренц, FWHM 10 эВ
   section = 20000 26000 box 50                   прямоугольник полной ширины 50 эВ
