@@ -62,6 +62,14 @@ folder "results" next to the exe and writes into it:
       with the functions from settings.txt. Columns hvKeV, Spektrum and
       column 3 = Spektrum * column3_factor (40000 by default).
 
+  results\<subfolder name>_LSF_<Emin>-<Emax>.dat   (one per lsf line)
+      Convolution with a line spread function (sum of three gaussians) on
+      [Emin, Emax] keV of YieFr1 * frames_factor * column3_factor. Only the
+      points of the interval; columns hvKeV, source spectrum, conv_in (only the
+      points inside the interval, spectrum outside = 0), conv_all (the spectrum
+      outside is used too). Both are scaled so that the area in the interval
+      equals the area before convolution; areas and factors are in _tables.txt.
+
 settings.txt (next to the exe; a commented template is written if missing)
   line_energies_eV     = 13031.189 13084.100
   opacity_energies_keV = 13.20104
@@ -69,6 +77,8 @@ settings.txt (next to the exe; a commented template is written if missing)
   column3_factor       = 40000            column 3 = column 2 * this number
   active_min_R1_um     = 0.01             BS is active if R1 >= this [um]
   active_min_ne        = 1e14             CORE, CAP are active if ne >= this [e/cc]
+  lsf = 12.8 13.3  0.41575370 0.0029665700  0.29025258 0.0042393156  0.29486563 0.030029915
+                                          interval [keV], amp/sigma [keV] of 3 gaussians
   section = 12700 14000 gauss 20          FWHM [eV]
   section = 14000 20000 lorentz 10        FWHM [eV]
   section = 20000 26000 box 50            full width [eV]

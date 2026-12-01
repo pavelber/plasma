@@ -704,6 +704,16 @@ typedef struct {
 
 #define MAXE   256
 #define MAXSEC 32
+#define MAXLSF 8
+
+/* Line spread function = sum of three normalized gaussians on [emin, emax]:
+   f(x) = sum_k amp_k / (sqrt(2 pi) sigma_k) exp(-x^2 / (2 sigma_k^2)), keV */
+typedef struct {
+    double emin, emax;        /* [keV] */
+    double amp[3], sig[3];    /* sig [keV] */
+    int lineno;
+} Lsf;
+
 typedef struct {
     int found;                /* settings.txt existed */
     double lineE[MAXE]; char lineEs[MAXE][64]; int nlineE;
@@ -712,6 +722,7 @@ typedef struct {
     double col3;              /* column 3 = column 2 * col3 in <run>.txt and Spektrum.dat */
     double min_R1, min_ne;    /* short tables: active-zone limits [um], [e/cc] */
     Section sec[MAXSEC]; int nsec;
+    Lsf lsf[MAXLSF]; int nlsf;
     char err[2000];
 } Settings;
 
@@ -820,7 +831,17 @@ static const char *SETTINGS_TEMPLATE =
 "# section = 12700 14000 gauss 20\n"
 "# section = 14000 20000 lorentz 10\n"
 "# section = 20000 26000 box 50\n"
-"# section = 26000 35000 formula 200 exp(-abs(x)/30)\n";
+"# section = 26000 35000 formula 200 exp(-abs(x)/30)\n"
+"\n"
+"# Свёртка с функцией разрешения (LSF) на интервале -> results\\<расчёт>_LSF_<Emin>-<Emax>.dat\n"
+"#    lsf = Emin Emax  amp0 sigma0  amp2 sigma2  ampP sigmaP     (всё в кэВ)\n"
+"#    f(x) = сумма трёх гауссиан amp/(sqrt(2pi) sigma) exp(-x^2/(2 sigma^2)), нормируется на 1.\n"
+"#    Сворачивается YieFr1 * frames_factor * column3_factor. В файле только точки интервала:\n"
+"#    hvKeV, исходный спектр, свёртка по точкам внутри интервала (снаружи 0), свёртка с учётом\n"
+"#    спектра снаружи. Обе свёртки домножаются так, чтобы площадь в интервале была как до свёртки.\n"
+"#    Kr He-a (кварц) и He-b (Ge), DHIRES:\n"
+"lsf = 12.8  13.3   0.41575370 0.0029665700  0.29025258 0.0042393156  0.29486563 0.030029915\n"
+"lsf = 15.05 15.6   0.37900504 0.0027950629  0.28689124 0.0049833294  0.33673842 0.031497766\n";
 
 static void read_settings(const wchar_t *path, Settings *S)
 {
@@ -866,6 +887,25 @@ static void read_settings(const wchar_t *path, Settings *S)
             else if (!_stricmp(key, "column3_factor")) S->col3 = v;
             else if (!_stricmp(key, "active_min_R1_um")) S->min_R1 = v;
             else S->min_ne = v;
+        } else if (!_stricmp(key, "lsf")) {
+            if (S->nlsf >= MAXLSF) { seterr(S, "settings.txt line %d: more than %d lsf lines", ln, MAXLSF); continue; }
+            Lsf *c = &S->lsf[S->nlsf];
+            memset(c, 0, sizeof *c);
+            c->lineno = ln;
+            int used = 0;
+            if (sscanf(val, "%lf %lf %lf %lf %lf %lf %lf %lf %n", &c->emin, &c->emax, &c->amp[0], &c->sig[0],
+                       &c->amp[1], &c->sig[1], &c->amp[2], &c->sig[2], &used) < 8 || val[used]) {
+                seterr(S, "settings.txt line %d: lsf needs 8 numbers: Emin Emax amp0 sigma0 amp2 sigma2 ampP sigmaP", ln);
+                continue;
+            }
+            if (!(c->emax > c->emin)) { seterr(S, "settings.txt line %d: lsf Emax must be > Emin", ln); continue; }
+            int bad = 0;
+            for (int k = 0; k < 3; k++) if (!(c->sig[k] > 0) || c->amp[k] < 0) bad = 1;
+            if (bad || !(c->amp[0] + c->amp[1] + c->amp[2] > 0)) {
+                seterr(S, "settings.txt line %d: lsf sigmas must be > 0, amps >= 0", ln);
+                continue;
+            }
+            S->nlsf++;
         } else if (!_stricmp(key, "section")) {
             if (S->nsec >= MAXSEC) { seterr(S, "settings.txt line %d: more than %d sections", ln, MAXSEC); continue; }
             Section *c = &S->sec[S->nsec];
@@ -925,6 +965,11 @@ static void settings_out(FILE *f, const Settings *S)
         if (c->kind == K_FORMULA) fprintf(f, "f(x) = %s on [-%s, %s] eV", c->text, num(c->w), num(c->w));
         else fprintf(f, "%s %s eV, window +-%s eV", c->kind == K_BOX ? "width" : "FWHM", num(c->w), num(c->H));
         fprintf(f, "\n");
+    }
+    for (int i = 0; i < S->nlsf; i++) {
+        const Lsf *c = &S->lsf[i];
+        fprintf(f, "  lsf %d: %s - %s keV  amp/sigma[keV]: %s/%s  %s/%s  %s/%s\n", i + 1, num(c->emin), num(c->emax),
+                num(c->amp[0]), num(c->sig[0]), num(c->amp[1]), num(c->sig[1]), num(c->amp[2]), num(c->sig[2]));
     }
     if (S->err[0]) fprintf(f, "  Problems in settings.txt:\n%s", S->err);
 }
@@ -1266,6 +1311,136 @@ static void table_ions(FILE *f, const Params *P, const AtInf *A, const int *act)
     fprintf(f, "  %-6s %14s %14s %14.4E\n\n", "TOTAL", "", "", tot);
 }
 
+/* ------------------------------------------- LSF convolution on intervals */
+
+typedef struct {
+    int ok, n;                /* n = points of Frames.dat inside the interval */
+    double A0, Ain, Aall;     /* areas before, after "inside only", after "whole spectrum" (before scaling) */
+    char file[400];           /* written file name (UTF-8) */
+    char err[160];
+} LsfRes;
+
+static double lsf_kernel(const Lsf *c, double x)      /* x [keV], normalized to 1 */
+{
+    double s = 0, a = 0;
+    for (int k = 0; k < 3; k++) {
+        s += c->amp[k] / (2.5066282746310002 * c->sig[k]) * exp(-0.5 * x * x / (c->sig[k] * c->sig[k]));
+        a += c->amp[k];
+    }
+    return s / a;
+}
+
+/* integral of K(x - Ec) * y(x) dx over [lo, hi] (and |x - Ec| <= H); y linear between points */
+static double lsf_conv(const Lsf *c, const double *E, const double *y, int n, double Ec, double lo, double hi,
+                       double H, double h)
+{
+    double a0 = Ec - H > lo ? Ec - H : lo, b0 = Ec + H < hi ? Ec + H : hi, sum = 0;
+    if (b0 <= a0) return 0;
+    int a = 0, b = n - 1;
+    while (b - a > 1) { int m = (a + b) / 2; if (E[m] <= a0) a = m; else b = m; }
+    for (int j = a; j + 1 < n && E[j] < b0; j++) {
+        double x0 = E[j] > a0 ? E[j] : a0, x1 = E[j + 1] < b0 ? E[j + 1] : b0;
+        if (x1 <= x0) continue;
+        int m = (int)ceil((x1 - x0) / h);
+        if (m < 1) m = 1;
+        double dx = (x1 - x0) / m, de = E[j + 1] - E[j];
+        for (int k = 0; k < m; k++) {
+            double x = x0 + (k + 0.5) * dx;
+            sum += lsf_kernel(c, x - Ec) * (y[j] + (y[j + 1] - y[j]) * (x - E[j]) / de) * dx;
+        }
+    }
+    return sum;
+}
+
+static double trap(const double *E, const double *y, int i0, int i1)
+{
+    double s = 0;
+    for (int i = i0; i < i1; i++) s += 0.5 * (E[i + 1] - E[i]) * (y[i] + y[i + 1]);
+    return s;
+}
+
+/* For every lsf interval: YieFr1 * frames_factor * column3_factor, convolved two ways,
+   both scaled to the area before convolution -> results\<run>_LSF_<Emin>-<Emax>.dat */
+static void do_lsf(const wchar_t *frpath, const wchar_t *resdir, const wchar_t *run, const Settings *S, LsfRes *R)
+{
+    memset(R, 0, MAXLSF * sizeof *R);
+    if (!S->nlsf) return;
+    Table T;
+    if (!read_table(frpath, 2, &T) || T.nr < 2) {
+        for (int q = 0; q < S->nlsf; q++) snprintf(R[q].err, sizeof R[q].err, "Frames.dat has no data");
+        free(T.v);
+        return;
+    }
+    int n = T.nr;
+    double mult = S->factor * S->col3;
+    double *E = malloc(n * sizeof(double)), *y = malloc(n * sizeof(double));
+    for (int i = 0; i < n; i++) { E[i] = T.v[2 * i]; y[i] = T.v[2 * i + 1] * mult; }
+    free(T.v);
+    for (int q = 0; q < S->nlsf; q++) {
+        const Lsf *c = &S->lsf[q];
+        LsfRes *r = &R[q];
+        int i0 = -1, i1 = -1;
+        for (int i = 0; i < n; i++)
+            if (E[i] >= c->emin && E[i] <= c->emax) { if (i0 < 0) i0 = i; i1 = i; }
+        if (i0 < 0 || i1 - i0 < 1) {
+            snprintf(r->err, sizeof r->err, "interval %s - %s keV is outside Frames.dat (%s - %s keV)",
+                     num(c->emin), num(c->emax), num(E[0]), num(E[n - 1]));
+            continue;
+        }
+        r->n = i1 - i0 + 1;
+        double smax = c->sig[0], smin = c->sig[0];
+        for (int k = 1; k < 3; k++) { if (c->sig[k] > smax) smax = c->sig[k]; if (c->sig[k] < smin) smin = c->sig[k]; }
+        double H = 6 * smax, h = smin / 10;
+        double *cin = malloc(r->n * sizeof(double)), *call = malloc(r->n * sizeof(double));
+        for (int i = i0; i <= i1; i++) {
+            cin[i - i0]  = lsf_conv(c, E, y, n, E[i], E[i0], E[i1], H, h);   /* spectrum outside = 0 */
+            call[i - i0] = lsf_conv(c, E, y, n, E[i], E[0], E[n - 1], H, h); /* whole spectrum */
+        }
+        r->A0 = trap(E, y, i0, i1);
+        r->Ain = trap(E + i0, cin, 0, r->n - 1);
+        r->Aall = trap(E + i0, call, 0, r->n - 1);
+        double fin = r->Ain != 0 ? r->A0 / r->Ain : 0, fall = r->Aall != 0 ? r->A0 / r->Aall : 0;
+        char lo[32], hi[32];
+        snprintf(lo, sizeof lo, "%s", num(c->emin));
+        snprintf(hi, sizeof hi, "%s", num(c->emax));
+        wchar_t p[MAX_PATH * 2];
+        swprintf(p, MAX_PATH * 2, L"%ls\\%ls_LSF_%hs-%hs.dat", resdir, run, lo, hi);
+        snprintf(r->file, sizeof r->file, "%s_LSF_%s-%s.dat", utf8(run), lo, hi);
+        FILE *f = _wfopen(p, L"w");
+        if (!f) { snprintf(r->err, sizeof r->err, "cannot write %s", r->file); free(cin); free(call); continue; }
+        char ylab[40];
+        snprintf(ylab, sizeof ylab, "YieFr1x%s", num(mult));
+        fprintf(f, "   hvKeV    %12s     conv_in    conv_all\n", ylab);
+        for (int i = i0; i <= i1; i++)
+            fprintf(f, " %10.6f  %.4E  %.4E  %.4E\n", E[i], y[i], cin[i - i0] * fin, call[i - i0] * fall);
+        fclose(f);
+        r->ok = 1;
+        free(cin); free(call);
+    }
+    free(E); free(y);
+}
+
+static void table_lsf(FILE *f, const Settings *S, const LsfRes *R)
+{
+    if (!S->nlsf) return;
+    fprintf(f, "4a. LSF CONVOLUTION of YieFr1 * %s on intervals (lsf in settings.txt)\n", num(S->factor * S->col3));
+    fprintf(f, "  conv_in:  only the points inside the interval are used (spectrum outside = 0)\n"
+               "  conv_all: the spectrum outside the interval is used too\n"
+               "  Both are multiplied by (area before) / (area after), so that the areas in the interval\n"
+               "  are equal; the areas below are before this scaling [keV * YieFr1 units].\n");
+    fprintf(f, "  %-15s %6s %12s %12s %12s %10s %10s   %s\n", "Interval [keV]", "points", "area before",
+            "area conv_in", "area conv_all", "k_in", "k_all", "file");
+    for (int q = 0; q < S->nlsf; q++) {
+        const Lsf *c = &S->lsf[q];
+        char iv[40];
+        snprintf(iv, sizeof iv, "%s - %s", num(c->emin), num(c->emax));
+        if (!R[q].ok) { fprintf(f, "  %-15s %s\n", iv, R[q].err[0] ? R[q].err : "not done"); continue; }
+        fprintf(f, "  %-15s %6d %12.4E %12.4E %12.4E %10.6f %10.6f   results\\%s\n", iv, R[q].n, R[q].A0, R[q].Ain,
+                R[q].Aall, R[q].A0 / R[q].Ain, R[q].A0 / R[q].Aall, R[q].file);
+    }
+    fprintf(f, "\n");
+}
+
 /* 3+4. Frames.dat YieFr1 * factor, convolved by sections -> Spektrum.dat */
 static int write_spektrum(const wchar_t *frpath, const wchar_t *outpath, const Settings *S, char *msg, size_t msz)
 {
@@ -1571,6 +1746,15 @@ int wmain(void)
         if (read_table(tp, 7, &effT) && effT.nr > 0) eff = &effT;
         if (A.ok) zone_ne(rundir, &A);
         zone_activity(&A, S.min_R1, S.min_ne);
+        static LsfRes LR[MAXLSF];
+        {
+            wchar_t frl[MAX_PATH * 2];
+            swprintf(frl, MAX_PATH * 2, L"%ls\\Frames.dat", rundir);
+            do_lsf(frl, resdir, dirs[d].name, &S, LR);
+            for (int q = 0; q < S.nlsf; q++)
+                if (LR[q].ok) fprintf(log, "Written: results\\%s (%d points)\n", LR[q].file, LR[q].n);
+                else fprintf(log, "LSF %s - %s keV not done: %s\n", num(S.lsf[q].emin), num(S.lsf[q].emax), LR[q].err);
+        }
         /* full tables, then the short ones with the active zones only */
         for (int shortv = 0; shortv < 2; shortv++) {
             const int *act = shortv ? A.active : NULL;
@@ -1597,6 +1781,7 @@ int wmain(void)
             table_broadening(ft, rundir, &S, "1.", act);
             table_losses(ft, rundir, &A, eff, act);
             fprintf(ft, "3-4. Frames.dat: YieFr1 * %s, convolved -> results\\%s_Spektrum.dat\n\n", num(S.factor), nm);
+            table_lsf(ft, &S, LR);
             table_opacity(ft, eff, &S, act);
             table_ions(ft, &P[d], &A, act);
             fclose(ft);
