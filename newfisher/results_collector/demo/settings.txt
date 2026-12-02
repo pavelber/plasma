@@ -13,7 +13,7 @@ opacity_energies_keV = 13.20104
 # пример: opacity_energies_keV = 13.20104
 
 # 3. На это число умножается колонка YieFr1 из Frames.dat (до конволюции).
-frames_factor = 2
+frames_factor = 1
 
 # 4. Конволюция YieFr1 (после умножения) по участкам спектра -> results\<расчёт>_Spektrum.dat
 #    section = Emin Emax вид параметры      (Emin, Emax и ширины - в эВ)

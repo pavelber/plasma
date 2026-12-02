@@ -88,7 +88,7 @@ Params2.inp или Frames.dat, программа считает эту папк
 
   line_energies_eV     = 13031.189 13084.100     энергии для таблицы 1
   opacity_energies_keV = 13.20104                энергии для таблицы 5
-  frames_factor        = 2                       множитель YieFr1
+  frames_factor        = 1                       множитель YieFr1 (обычно 1)
   column3_factor       = 40000                   колонка 3 = колонка 2 * это число
   active_min_R1_um     = 0.01                    BS активен, если R1 >= этого [мкм]
   active_min_ne        = 1e14                    CORE, CAP активны, если ne >= этого [e/cc]

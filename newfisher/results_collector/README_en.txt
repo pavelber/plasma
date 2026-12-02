@@ -73,7 +73,7 @@ folder "results" next to the exe and writes into it:
 settings.txt (next to the exe; a commented template is written if missing)
   line_energies_eV     = 13031.189 13084.100
   opacity_energies_keV = 13.20104
-  frames_factor        = 2
+  frames_factor        = 1
   column3_factor       = 40000            column 3 = column 2 * this number
   active_min_R1_um     = 0.01             BS is active if R1 >= this [um]
   active_min_ne        = 1e14             CORE, CAP are active if ne >= this [e/cc]
