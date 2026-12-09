@@ -1,0 +1,398 @@
+==================================================================
+2026-12-09 14:23:19  FitSpectrum started in C:\work2\plasma\newfisher\results_collector\tasks\2026-12-09_experiment\PQ3_Fr4_fit2
+
+Experiment: Fr4-PQ3-Heb-experiment-for Pavlik.txt
+  Te  2800 .. 5700 eV
+  ne  1.3e+24 .. 3.5e+24 cm-3
+  R   44 .. 50 mcm
+  nKr = ne x 0.0001; Kr limit 2.39e+14 atoms; TD = Te + td_add; Code2: Co2feb26_Generic_v3.exe
+  at most 60 Code2 runs
+  residual: RMS of (convolved model conv_all - experiment) at the experiment points
+  inside the lsf interval of settings.txt, in J/keV/sr/ns (no free factor)
+  method: Nelder-Mead simplex, start at the centre of the ranges; stop when the
+  simplex is < 2% of the ranges, or RMS differs by < 0.1% over it, or max_runs
+
+2026-12-09 14:23:19  run_001 [start: centre of the ranges]
+      Te = 4250.0 eV, ne = 2.4e+24 cm-3, R = 47.000 mcm  (nKr = 2.4e+20, N_Kr = 43.7%)
+      RMS = 3.57750 J/keV/sr/ns (140.24% of mean experiment), area model/exp 1.930,
+      peak shift -4.7 eV, k = 0.467 (RMS after k 0.76721); Code2 + CollectResults 4.5 min
+      best so far
+2026-12-09 14:27:51  run_002 [start: Te + 1/4 of its range]
+      Te = 4975.0 eV, ne = 2.4e+24 cm-3, R = 47.000 mcm  (nKr = 2.4e+20, N_Kr = 43.7%)
+      RMS = 6.10738 J/keV/sr/ns (239.41% of mean experiment), area model/exp 2.680,
+      peak shift -4.7 eV, k = 0.335 (RMS after k 0.79849); Code2 + CollectResults 4.9 min
+      best so far: 3.57750 (run_001)
+2026-12-09 14:32:46  run_003 [start: ne + 1/4 of its range]
+      Te = 4250.0 eV, ne = 2.95e+24 cm-3, R = 47.000 mcm  (nKr = 2.95e+20, N_Kr = 53.7%)
+      RMS = 7.04276 J/keV/sr/ns (276.07% of mean experiment), area model/exp 2.985,
+      peak shift -5.3 eV, k = 0.304 (RMS after k 0.78433); Code2 + CollectResults 5.1 min
+      best so far: 3.57750 (run_001)
+2026-12-09 14:37:50  run_004 [start: R + 1/4 of its range]
+      Te = 4250.0 eV, ne = 2.4e+24 cm-3, R = 48.500 mcm  (nKr = 2.4e+20, N_Kr = 48.0%)
+      RMS = 4.23027 J/keV/sr/ns (165.83% of mean experiment), area model/exp 2.125,
+      peak shift -4.7 eV, k = 0.424 (RMS after k 0.76810); Code2 + CollectResults 4.9 min
+      best so far: 3.57750 (run_001)
+
+2026-12-09 14:42:47  simplex 1: RMS best 3.57750, worst 7.04276; size 25.0% of the ranges
+2026-12-09 14:42:47  run_005 [reflection of the worst point]
+      Te = 4734.3 eV, ne = 1.85e+24 cm-3, R = 48.002 mcm  (nKr = 1.85e+20, N_Kr = 35.9%)
+      RMS = 2.18850 J/keV/sr/ns (85.79% of mean experiment), area model/exp 1.496,
+      peak shift -4.1 eV, k = 0.599 (RMS after k 0.76695); Code2 + CollectResults 4.9 min
+      NEW BEST (before: 3.57750, run_001)
+2026-12-09 14:47:39  run_006 [expansion (reflection was the best)]
+      Te = 4975.0 eV, ne = 1.3e+24 cm-3, R = 48.500 mcm  (nKr = 1.3e+20, N_Kr = 26.0%)
+      RMS = 0.80478 J/keV/sr/ns (31.55% of mean experiment), area model/exp 0.817,
+      peak shift -3.5 eV, k = 1.089 (RMS after k 0.76449); Code2 + CollectResults 4.8 min
+      NEW BEST (before: 2.18850, run_005)
+
+2026-12-09 14:52:25  simplex 2: RMS best 0.80478, worst 6.10738; size 50.0% of the ranges
+2026-12-09 14:52:25  run_007 [reflection of the worst point]
+      Te = 4009.3 eV, ne = 1.6674e+24 cm-3, R = 48.998 mcm  (nKr = 1.667e+20, N_Kr = 34.4%)
+      RMS = 0.73284 J/keV/sr/ns (28.73% of mean experiment), area model/exp 0.874,
+      peak shift -3.5 eV, k = 1.034 (RMS after k 0.72587); Code2 + CollectResults 5.0 min
+      NEW BEST (before: 0.80478, run_006)
+2026-12-09 14:57:23  run_008 [expansion (reflection was the best)]
+      Te = 3525.0 eV, ne = 1.3e+24 cm-3, R = 50.000 mcm  (nKr = 1.3e+20, N_Kr = 28.5%)
+      RMS = 1.92175 J/keV/sr/ns (75.33% of mean experiment), area model/exp 0.384,
+      peak shift -3.5 eV, k = 2.380 (RMS after k 0.71961); Code2 + CollectResults 4.9 min
+      best so far: 0.73284 (run_007)
+
+2026-12-09 15:02:15  simplex 3: RMS best 0.73284, worst 4.23027; size 33.3% of the ranges
+2026-12-09 15:02:15  run_009 [reflection of the worst point]
+      Te = 4571.9 eV, ne = 1.3e+24 cm-3, R = 47.834 mcm  (nKr = 1.3e+20, N_Kr = 24.9%)
+      RMS = 1.10318 J/keV/sr/ns (43.24% of mean experiment), area model/exp 0.658,
+      peak shift -3.5 eV, k = 1.360 (RMS after k 0.74636); Code2 + CollectResults 3.7 min
+      best so far: 0.73284 (run_007)
+
+2026-12-09 15:05:56  simplex 4: RMS best 0.73284, worst 3.57750; size 33.3% of the ranges
+2026-12-09 15:05:56  run_010 [reflection of the worst point]
+      Te = 4786.5 eV, ne = 1.3e+24 cm-3, R = 49.886 mcm  (nKr = 1.3e+20, N_Kr = 28.3%)
+      RMS = 0.79214 J/keV/sr/ns (31.05% of mean experiment), area model/exp 0.824,
+      peak shift -3.5 eV, k = 1.083 (RMS after k 0.75663); Code2 + CollectResults 3.5 min
+      best so far: 0.73284 (run_007)
+
+2026-12-09 15:09:27  simplex 5: RMS best 0.73284, worst 1.10318; size 33.3% of the ranges
+2026-12-09 15:09:27  run_011 [reflection of the worst point]
+      Te = 4609.6 eV, ne = 1.5442e+24 cm-3, R = 50.000 mcm  (nKr = 1.544e+20, N_Kr = 33.8%)
+      RMS = 1.01974 J/keV/sr/ns (39.97% of mean experiment), area model/exp 1.096,
+      peak shift -3.5 eV, k = 0.816 (RMS after k 0.75168); Code2 + CollectResults 3.6 min
+      best so far: 0.73284 (run_007)
+2026-12-09 15:13:01  run_012 [contraction outside]
+      Te = 4600.9 eV, ne = 1.4826e+24 cm-3, R = 49.562 mcm  (nKr = 1.483e+20, N_Kr = 31.6%)
+      RMS = 0.80068 J/keV/sr/ns (31.39% of mean experiment), area model/exp 0.977,
+      peak shift -3.5 eV, k = 0.916 (RMS after k 0.75014); Code2 + CollectResults 3.7 min
+      best so far: 0.73284 (run_007)
+
+2026-12-09 15:16:46  simplex 6: RMS best 0.73284, worst 0.80478; size 33.3% of the ranges
+2026-12-09 15:16:46  run_013 [reflection of the worst point]
+      Te = 3957.1 eV, ne = 1.6674e+24 cm-3, R = 50.000 mcm  (nKr = 1.667e+20, N_Kr = 36.5%)
+      RMS = 0.72414 J/keV/sr/ns (28.39% of mean experiment), area model/exp 0.899,
+      peak shift -3.5 eV, k = 1.006 (RMS after k 0.72391); Code2 + CollectResults 4.0 min
+      NEW BEST (before: 0.73284, run_007)
+2026-12-09 15:20:44  run_014 [expansion (reflection was the best)]
+      Te = 3446.7 eV, ne = 1.85e+24 cm-3, R = 50.000 mcm  (nKr = 1.85e+20, N_Kr = 40.5%)
+      RMS = 0.88120 J/keV/sr/ns (34.54% of mean experiment), area model/exp 0.760,
+      peak shift -4.1 eV, k = 1.205 (RMS after k 0.70902); Code2 + CollectResults 52.8 min
+      best so far: 0.72414 (run_013)
+
+2026-12-09 16:13:32  simplex 7: RMS best 0.72414, worst 0.80068; size 28.6% of the ranges
+2026-12-09 16:13:32  run_015 [reflection of the worst point]
+      Te = 3902.0 eV, ne = 1.608e+24 cm-3, R = 49.694 mcm  (nKr = 1.608e+20, N_Kr = 34.6%)
+      RMS = 0.82376 J/keV/sr/ns (32.29% of mean experiment), area model/exp 0.787,
+      peak shift -3.5 eV, k = 1.150 (RMS after k 0.71968); Code2 + CollectResults 4.4 min
+      best so far: 0.72414 (run_013)
+2026-12-09 16:17:54  run_016 [contraction inside]
+      Te = 4426.9 eV, ne = 1.5134e+24 cm-3, R = 49.598 mcm  (nKr = 1.513e+20, N_Kr = 32.4%)
+      RMS = 0.75562 J/keV/sr/ns (29.62% of mean experiment), area model/exp 0.938,
+      peak shift -3.5 eV, k = 0.956 (RMS after k 0.74235); Code2 + CollectResults 4.4 min
+      best so far: 0.72414 (run_013)
+
+2026-12-09 16:22:20  simplex 8: RMS best 0.72414, worst 0.79214; size 28.6% of the ranges
+2026-12-09 16:22:20  run_017 [reflection of the worst point]
+      Te = 3475.7 eV, ne = 1.9314e+24 cm-3, R = 49.178 mcm  (nKr = 1.931e+20, N_Kr = 40.3%)
+      RMS = 0.78967 J/keV/sr/ns (30.95% of mean experiment), area model/exp 0.813,
+      peak shift -4.1 eV, k = 1.126 (RMS after k 0.71045); Code2 + CollectResults 4.4 min
+      best so far: 0.72414 (run_013)
+2026-12-09 16:26:46  run_018 [contraction outside]
+      Te = 3803.4 eV, ne = 1.773e+24 cm-3, R = 49.358 mcm  (nKr = 1.773e+20, N_Kr = 37.4%)
+      RMS = 0.72388 J/keV/sr/ns (28.38% of mean experiment), area model/exp 0.886,
+      peak shift -4.1 eV, k = 1.024 (RMS after k 0.72043); Code2 + CollectResults 4.4 min
+      NEW BEST (before: 0.72414, run_013)
+
+2026-12-09 16:31:08  simplex 9: RMS best 0.72388, worst 0.75562; size 21.5% of the ranges
+2026-12-09 16:31:08  run_019 [reflection of the worst point]
+      Te = 3420.6 eV, ne = 1.8918e+24 cm-3, R = 49.304 mcm  (nKr = 1.892e+20, N_Kr = 39.7%)
+      RMS = 0.91095 J/keV/sr/ns (35.71% of mean experiment), area model/exp 0.746,
+      peak shift -4.1 eV, k = 1.229 (RMS after k 0.70845); Code2 + CollectResults 4.4 min
+      best so far: 0.72388 (run_018)
+2026-12-09 16:35:30  run_020 [contraction inside]
+      Te = 4174.6 eV, ne = 1.608e+24 cm-3, R = 49.526 mcm  (nKr = 1.608e+20, N_Kr = 34.2%)
+      RMS = 0.73688 J/keV/sr/ns (28.89% of mean experiment), area model/exp 0.925,
+      peak shift -3.5 eV, k = 0.974 (RMS after k 0.73227); Code2 + CollectResults 4.4 min
+      best so far: 0.72388 (run_018)
+
+2026-12-09 16:39:52  simplex 10: RMS best 0.72388, worst 0.73688; size 12.8% of the ranges
+2026-12-09 16:39:52  run_021 [reflection of the worst point]
+      Te = 3672.9 eV, ne = 1.7972e+24 cm-3, R = 49.376 mcm  (nKr = 1.797e+20, N_Kr = 37.9%)
+      RMS = 0.76607 J/keV/sr/ns (30.03% of mean experiment), area model/exp 0.829,
+      peak shift -4.1 eV, k = 1.098 (RMS after k 0.71530); Code2 + CollectResults 4.4 min
+      best so far: 0.72388 (run_018)
+2026-12-09 16:44:14  run_022 [contraction inside]
+      Te = 4049.9 eV, ne = 1.6564e+24 cm-3, R = 49.490 mcm  (nKr = 1.656e+20, N_Kr = 35.2%)
+      RMS = 0.72847 J/keV/sr/ns (28.56% of mean experiment), area model/exp 0.911,
+      peak shift -3.5 eV, k = 0.990 (RMS after k 0.72786); Code2 + CollectResults 57.2 min
+      best so far: 0.72388 (run_018)
+
+2026-12-09 17:41:27  simplex 11: RMS best 0.72388, worst 0.73284; size 10.7% of the ranges
+2026-12-09 17:41:27  run_023 [reflection of the worst point]
+      Te = 3864.3 eV, ne = 1.7312e+24 cm-3, R = 50.000 mcm  (nKr = 1.731e+20, N_Kr = 37.9%)
+      RMS = 0.72313 J/keV/sr/ns (28.35% of mean experiment), area model/exp 0.915,
+      peak shift -4.1 eV, k = 0.990 (RMS after k 0.72248); Code2 + CollectResults 32.4 min
+      NEW BEST (before: 0.72388, run_018)
+2026-12-09 18:13:49  run_024 [expansion (reflection was the best)]
+      Te = 3791.8 eV, ne = 1.762e+24 cm-3, R = 50.000 mcm  (nKr = 1.762e+20, N_Kr = 38.6%)
+      RMS = 0.72022 J/keV/sr/ns (28.23% of mean experiment), area model/exp 0.902,
+      peak shift -4.1 eV, k = 1.005 (RMS after k 0.72004); Code2 + CollectResults 4.6 min
+      NEW BEST (before: 0.72313, run_023)
+
+2026-12-09 18:18:27  simplex 12: RMS best 0.72022, worst 0.72847; size 10.7% of the ranges
+2026-12-09 18:18:27  run_025 [reflection of the worst point]
+      Te = 3652.6 eV, ne = 1.8126e+24 cm-3, R = 50.000 mcm  (nKr = 1.813e+20, N_Kr = 39.7%)
+      RMS = 0.73240 J/keV/sr/ns (28.71% of mean experiment), area model/exp 0.864,
+      peak shift -4.1 eV, k = 1.054 (RMS after k 0.71514); Code2 + CollectResults 4.5 min
+      best so far: 0.72022 (run_024)
+2026-12-09 18:22:57  run_026 [contraction inside]
+      Te = 3951.3 eV, ne = 1.696e+24 cm-3, R = 49.640 mcm  (nKr = 1.696e+20, N_Kr = 36.4%)
+      RMS = 0.72417 J/keV/sr/ns (28.39% of mean experiment), area model/exp 0.908,
+      peak shift -3.5 eV, k = 0.996 (RMS after k 0.72407); Code2 + CollectResults 29.5 min
+      best so far: 0.72022 (run_024)
+
+2026-12-09 18:52:28  simplex 13: RMS best 0.72022, worst 0.72417; size 10.7% of the ranges
+2026-12-09 18:52:28  run_027 [reflection of the worst point]
+      Te = 3751.2 eV, ne = 1.773e+24 cm-3, R = 49.934 mcm  (nKr = 1.773e+20, N_Kr = 38.7%)
+      RMS = 0.72296 J/keV/sr/ns (28.34% of mean experiment), area model/exp 0.884,
+      peak shift -4.1 eV, k = 1.027 (RMS after k 0.71842); Code2 + CollectResults 4.5 min
+      best so far: 0.72022 (run_024)
+
+2026-12-09 18:56:59  simplex 14: RMS best 0.72022, worst 0.72414; size 10.7% of the ranges
+2026-12-09 18:56:59  run_028 [reflection of the worst point]
+      Te = 3606.2 eV, ne = 1.872e+24 cm-3, R = 49.526 mcm  (nKr = 1.872e+20, N_Kr = 39.9%)
+      RMS = 0.73051 J/keV/sr/ns (28.64% of mean experiment), area model/exp 0.866,
+      peak shift -4.1 eV, k = 1.052 (RMS after k 0.71426); Code2 + CollectResults 94.2 min
+      best so far: 0.72022 (run_024)
+2026-12-09 20:31:08  run_029 [contraction inside]
+      Te = 3870.1 eV, ne = 1.718e+24 cm-3, R = 49.880 mcm  (nKr = 1.718e+20, N_Kr = 37.4%)
+      RMS = 0.72236 J/keV/sr/ns (28.32% of mean experiment), area model/exp 0.897,
+      peak shift -4.1 eV, k = 1.010 (RMS after k 0.72175); Code2 + CollectResults 4.5 min
+      best so far: 0.72022 (run_024)
+
+2026-12-09 20:35:40  simplex 15: RMS best 0.72022, worst 0.72388; size 10.7% of the ranges
+2026-12-09 20:35:40  run_030 [reflection of the worst point]
+      Te = 3806.3 eV, ne = 1.729e+24 cm-3, R = 50.000 mcm  (nKr = 1.729e+20, N_Kr = 37.9%)
+      RMS = 0.72751 J/keV/sr/ns (28.52% of mean experiment), area model/exp 0.876,
+      peak shift -4.1 eV, k = 1.035 (RMS after k 0.71988); Code2 + CollectResults 4.4 min
+      best so far: 0.72022 (run_024)
+2026-12-09 20:40:04  run_031 [contraction inside]
+      Te = 3803.4 eV, ne = 1.762e+24 cm-3, R = 49.646 mcm  (nKr = 1.762e+20, N_Kr = 37.8%)
+      RMS = 0.72257 J/keV/sr/ns (28.32% of mean experiment), area model/exp 0.890,
+      peak shift -4.1 eV, k = 1.019 (RMS after k 0.72035); Code2 + CollectResults 4.4 min
+      best so far: 0.72022 (run_024)
+
+2026-12-09 20:44:26  simplex 16: RMS best 0.72022, worst 0.72296; size 5.9% of the ranges
+2026-12-09 20:44:26  run_032 [reflection of the worst point]
+      Te = 3893.3 eV, ne = 1.7224e+24 cm-3, R = 49.748 mcm  (nKr = 1.722e+20, N_Kr = 37.2%)
+      RMS = 0.72297 J/keV/sr/ns (28.34% of mean experiment), area model/exp 0.909,
+      peak shift -4.1 eV, k = 0.996 (RMS after k 0.72287); Code2 + CollectResults 4.4 min
+      best so far: 0.72022 (run_024)
+2026-12-09 20:48:47  run_033 [contraction inside]
+      Te = 3786.0 eV, ne = 1.7598e+24 cm-3, R = 49.886 mcm  (nKr = 1.76e+20, N_Kr = 38.3%)
+      RMS = 0.72208 J/keV/sr/ns (28.31% of mean experiment), area model/exp 0.890,
+      peak shift -4.1 eV, k = 1.019 (RMS after k 0.71969); Code2 + CollectResults 4.6 min
+      best so far: 0.72022 (run_024)
+
+2026-12-09 20:53:23  simplex 17: RMS best 0.72022, worst 0.72257; size 5.9% of the ranges
+2026-12-09 20:53:23  run_034 [reflection of the worst point]
+      Te = 3829.5 eV, ne = 1.7312e+24 cm-3, R = 50.000 mcm  (nKr = 1.731e+20, N_Kr = 37.9%)
+      RMS = 0.72240 J/keV/sr/ns (28.32% of mean experiment), area model/exp 0.893,
+      peak shift -4.1 eV, k = 1.015 (RMS after k 0.72092); Code2 + CollectResults 4.4 min
+      best so far: 0.72022 (run_024)
+2026-12-09 20:57:46  run_035 [contraction outside]
+      Te = 3823.7 eV, ne = 1.74e+24 cm-3, R = 49.964 mcm  (nKr = 1.74e+20, N_Kr = 38.0%)
+      RMS = 0.72159 J/keV/sr/ns (28.29% of mean experiment), area model/exp 0.897,
+      peak shift -4.1 eV, k = 1.011 (RMS after k 0.72084); Code2 + CollectResults 4.4 min
+      best so far: 0.72022 (run_024)
+
+2026-12-09 21:02:11  simplex 18: RMS best 0.72022, worst 0.72236; size 2.7% of the ranges
+2026-12-09 21:02:11  run_036 [reflection of the worst point]
+      Te = 3730.9 eV, ne = 1.7906e+24 cm-3, R = 50.000 mcm  (nKr = 1.791e+20, N_Kr = 39.2%)
+      RMS = 0.71989 J/keV/sr/ns (28.22% of mean experiment), area model/exp 0.893,
+      peak shift -4.1 eV, k = 1.017 (RMS after k 0.71801); Code2 + CollectResults 4.4 min
+      NEW BEST (before: 0.72022, run_024)
+2026-12-09 21:06:36  run_037 [expansion (reflection was the best)]
+      Te = 3661.3 eV, ne = 1.8258e+24 cm-3, R = 50.000 mcm  (nKr = 1.826e+20, N_Kr = 40.0%)
+      RMS = 0.72162 J/keV/sr/ns (28.29% of mean experiment), area model/exp 0.883,
+      peak shift -4.1 eV, k = 1.031 (RMS after k 0.71578); Code2 + CollectResults 4.4 min
+      best so far: 0.71989 (run_036)
+
+2026-12-09 21:10:59  simplex 19: RMS best 0.71989, worst 0.72208; size 3.2% of the ranges
+2026-12-09 21:10:59  run_038 [reflection of the worst point]
+      Te = 3777.3 eV, ne = 1.7686e+24 cm-3, R = 50.000 mcm  (nKr = 1.769e+20, N_Kr = 38.7%)
+      RMS = 0.72000 J/keV/sr/ns (28.22% of mean experiment), area model/exp 0.900,
+      peak shift -4.1 eV, k = 1.008 (RMS after k 0.71957); Code2 + CollectResults 4.4 min
+      best so far: 0.71989 (run_036)
+
+2026-12-09 21:15:21  simplex 20: RMS best 0.71989, worst 0.72159; size 3.2% of the ranges
+2026-12-09 21:15:21  run_039 [reflection of the worst point]
+      Te = 3710.6 eV, ne = 1.8082e+24 cm-3, R = 50.000 mcm  (nKr = 1.808e+20, N_Kr = 39.6%)
+      RMS = 0.71844 J/keV/sr/ns (28.16% of mean experiment), area model/exp 0.898,
+      peak shift -4.1 eV, k = 1.012 (RMS after k 0.71752); Code2 + CollectResults 4.3 min
+      NEW BEST (before: 0.71989, run_036)
+2026-12-09 21:19:42  run_040 [expansion (reflection was the best)]
+      Te = 3652.6 eV, ne = 1.8412e+24 cm-3, R = 50.000 mcm  (nKr = 1.841e+20, N_Kr = 40.3%)
+      RMS = 0.71819 J/keV/sr/ns (28.15% of mean experiment), area model/exp 0.893,
+      peak shift -4.1 eV, k = 1.019 (RMS after k 0.71579); Code2 + CollectResults 4.4 min
+      NEW BEST (before: 0.71844, run_039)
+
+2026-12-09 21:24:05  simplex 21: RMS best 0.71819, worst 0.72022; size 4.8% of the ranges
+2026-12-09 21:24:05  run_041 [reflection of the worst point]
+      Te = 3649.7 eV, ne = 1.839e+24 cm-3, R = 50.000 mcm  (nKr = 1.839e+20, N_Kr = 40.3%)
+      RMS = 0.71936 J/keV/sr/ns (28.20% of mean experiment), area model/exp 0.889,
+      peak shift -4.1 eV, k = 1.024 (RMS after k 0.71561); Code2 + CollectResults 4.4 min
+      best so far: 0.71819 (run_040)
+
+2026-12-09 21:28:27  simplex 22: RMS best 0.71819, worst 0.72000; size 4.3% of the ranges
+2026-12-09 21:28:27  run_042 [reflection of the worst point]
+      Te = 3577.2 eV, ne = 1.8786e+24 cm-3, R = 50.000 mcm  (nKr = 1.879e+20, N_Kr = 41.2%)
+      RMS = 0.72296 J/keV/sr/ns (28.34% of mean experiment), area model/exp 0.878,
+      peak shift -4.1 eV, k = 1.039 (RMS after k 0.71358); Code2 + CollectResults 4.4 min
+      best so far: 0.71819 (run_040)
+2026-12-09 21:32:50  run_043 [contraction inside]
+      Te = 3728.0 eV, ne = 1.795e+24 cm-3, R = 50.000 mcm  (nKr = 1.795e+20, N_Kr = 39.3%)
+      RMS = 0.71925 J/keV/sr/ns (28.19% of mean experiment), area model/exp 0.896,
+      peak shift -4.1 eV, k = 1.014 (RMS after k 0.71797); Code2 + CollectResults 4.4 min
+      best so far: 0.71819 (run_040)
+
+2026-12-09 21:37:14  simplex 23: RMS best 0.71819, worst 0.71989; size 2.7% of the ranges
+2026-12-09 21:37:14  run_044 [reflection of the worst point]
+      Te = 3623.6 eV, ne = 1.8588e+24 cm-3, R = 50.000 mcm  (nKr = 1.859e+20, N_Kr = 40.7%)
+      RMS = 0.71823 J/keV/sr/ns (28.15% of mean experiment), area model/exp 0.891,
+      peak shift -4.1 eV, k = 1.023 (RMS after k 0.71498); Code2 + CollectResults 4.4 min
+      best so far: 0.71819 (run_040)
+
+2026-12-09 21:41:38  simplex 24: RMS best 0.71819, worst 0.71936; size 2.6% of the ranges
+2026-12-09 21:41:38  run_045 [reflection of the worst point]
+      Te = 3687.4 eV, ne = 1.8236e+24 cm-3, R = 50.000 mcm  (nKr = 1.824e+20, N_Kr = 40.0%)
+      RMS = 0.71779 J/keV/sr/ns (28.14% of mean experiment), area model/exp 0.899,
+      peak shift -4.1 eV, k = 1.012 (RMS after k 0.71685); Code2 + CollectResults 4.4 min
+      NEW BEST (before: 0.71819, run_040)
+2026-12-09 21:46:01  run_046 [expansion (reflection was the best)]
+      Te = 3704.8 eV, ne = 1.817e+24 cm-3, R = 50.000 mcm  (nKr = 1.817e+20, N_Kr = 39.8%)
+      RMS = 0.71769 J/keV/sr/ns (28.13% of mean experiment), area model/exp 0.904,
+      peak shift -4.1 eV, k = 1.006 (RMS after k 0.71745); Code2 + CollectResults 4.4 min
+      NEW BEST (before: 0.71779, run_045)
+
+2026-12-09 21:50:22  simplex 25: RMS best 0.71769, worst 0.71925; size 2.8% of the ranges
+2026-12-09 21:50:22  run_047 [reflection of the worst point]
+      Te = 3591.7 eV, ne = 1.883e+24 cm-3, R = 50.000 mcm  (nKr = 1.883e+20, N_Kr = 41.3%)
+      RMS = 0.71715 J/keV/sr/ns (28.11% of mean experiment), area model/exp 0.893,
+      peak shift -4.1 eV, k = 1.021 (RMS after k 0.71423); Code2 + CollectResults 4.3 min
+      NEW BEST (before: 0.71769, run_046)
+2026-12-09 21:54:42  run_048 [expansion (reflection was the best)]
+      Te = 3525.0 eV, ne = 1.927e+24 cm-3, R = 50.000 mcm  (nKr = 1.927e+20, N_Kr = 42.2%)
+      RMS = 0.71791 J/keV/sr/ns (28.14% of mean experiment), area model/exp 0.888,
+      peak shift -4.1 eV, k = 1.029 (RMS after k 0.71260); Code2 + CollectResults 4.3 min
+      best so far: 0.71715 (run_047)
+
+2026-12-09 21:59:03  simplex 26: RMS best 0.71715, worst 0.71823; size 3.9% of the ranges
+2026-12-09 21:59:03  run_049 [reflection of the worst point]
+      Te = 3675.8 eV, ne = 1.8346e+24 cm-3, R = 50.000 mcm  (nKr = 1.835e+20, N_Kr = 40.2%)
+      RMS = 0.71706 J/keV/sr/ns (28.11% of mean experiment), area model/exp 0.902,
+      peak shift -4.1 eV, k = 1.008 (RMS after k 0.71661); Code2 + CollectResults 4.4 min
+      NEW BEST (before: 0.71715, run_047)
+2026-12-09 22:03:25  run_050 [expansion (reflection was the best)]
+      Te = 3701.9 eV, ne = 1.8236e+24 cm-3, R = 50.000 mcm  (nKr = 1.824e+20, N_Kr = 40.0%)
+      RMS = 0.71748 J/keV/sr/ns (28.12% of mean experiment), area model/exp 0.909,
+      peak shift -4.1 eV, k = 1.001 (RMS after k 0.71748); Code2 + CollectResults 4.4 min
+      best so far: 0.71706 (run_049)
+
+2026-12-09 22:07:48  simplex 27: RMS best 0.71706, worst 0.71819; size 2.9% of the ranges
+2026-12-09 22:07:48  run_051 [reflection of the worst point]
+      Te = 3661.3 eV, ne = 1.8478e+24 cm-3, R = 50.000 mcm  (nKr = 1.848e+20, N_Kr = 40.5%)
+      RMS = 0.71646 J/keV/sr/ns (28.08% of mean experiment), area model/exp 0.906,
+      peak shift -4.1 eV, k = 1.005 (RMS after k 0.71632); Code2 + CollectResults 4.3 min
+      NEW BEST (before: 0.71706, run_049)
+2026-12-09 22:12:08  run_052 [expansion (reflection was the best)]
+      Te = 3667.1 eV, ne = 1.8522e+24 cm-3, R = 50.000 mcm  (nKr = 1.852e+20, N_Kr = 40.6%)
+      RMS = 0.71680 J/keV/sr/ns (28.10% of mean experiment), area model/exp 0.915,
+      peak shift -4.1 eV, k = 0.995 (RMS after k 0.71662); Code2 + CollectResults 4.4 min
+      best so far: 0.71646 (run_051)
+
+2026-12-09 22:16:32  simplex 28: RMS best 0.71646, worst 0.71769; size 2.4% of the ranges
+2026-12-09 22:16:32  run_053 [reflection of the worst point]
+      Te = 3580.1 eV, ne = 1.894e+24 cm-3, R = 50.000 mcm  (nKr = 1.894e+20, N_Kr = 41.5%)
+      RMS = 0.71625 J/keV/sr/ns (28.08% of mean experiment), area model/exp 0.896,
+      peak shift -4.1 eV, k = 1.019 (RMS after k 0.71405); Code2 + CollectResults 4.4 min
+      NEW BEST (before: 0.71646, run_051)
+2026-12-09 22:20:54  run_054 [expansion (reflection was the best)]
+      Te = 3519.2 eV, ne = 1.9314e+24 cm-3, R = 50.000 mcm  (nKr = 1.931e+20, N_Kr = 42.3%)
+      RMS = 0.71785 J/keV/sr/ns (28.14% of mean experiment), area model/exp 0.888,
+      peak shift -4.1 eV, k = 1.029 (RMS after k 0.71249); Code2 + CollectResults 4.3 min
+      best so far: 0.71625 (run_053)
+
+2026-12-09 22:25:13  simplex 29: RMS best 0.71625, worst 0.71715; size 3.3% of the ranges
+2026-12-09 22:25:14  run_055 [reflection of the worst point]
+      Te = 3687.4 eV, ne = 1.8346e+24 cm-3, R = 50.000 mcm  (nKr = 1.835e+20, N_Kr = 40.2%)
+      RMS = 0.71713 J/keV/sr/ns (28.11% of mean experiment), area model/exp 0.910,
+      peak shift -4.1 eV, k = 0.999 (RMS after k 0.71713); Code2 + CollectResults 4.4 min
+      best so far: 0.71625 (run_053)
+2026-12-09 22:29:36  run_056 [contraction outside]
+      Te = 3664.2 eV, ne = 1.8478e+24 cm-3, R = 50.000 mcm  (nKr = 1.848e+20, N_Kr = 40.5%)
+      RMS = 0.71647 J/keV/sr/ns (28.09% of mean experiment), area model/exp 0.908,
+      peak shift -4.1 eV, k = 1.002 (RMS after k 0.71644); Code2 + CollectResults 4.4 min
+      best so far: 0.71625 (run_053)
+
+2026-12-09 22:33:59  simplex 30: RMS best 0.71625, worst 0.71706; size 3.3% of the ranges
+2026-12-09 22:33:59  run_057 [reflection of the worst point]
+      Te = 3594.6 eV, ne = 1.8918e+24 cm-3, R = 50.000 mcm  (nKr = 1.892e+20, N_Kr = 41.4%)
+      RMS = 0.71507 J/keV/sr/ns (28.03% of mean experiment), area model/exp 0.904,
+      peak shift -4.1 eV, k = 1.009 (RMS after k 0.71457); Code2 + CollectResults 4.3 min
+      NEW BEST (before: 0.71625, run_053)
+2026-12-09 22:38:20  run_058 [expansion (reflection was the best)]
+      Te = 3554.0 eV, ne = 1.9204e+24 cm-3, R = 50.000 mcm  (nKr = 1.92e+20, N_Kr = 42.1%)
+      RMS = 0.71437 J/keV/sr/ns (28.00% of mean experiment), area model/exp 0.903,
+      peak shift -4.1 eV, k = 1.011 (RMS after k 0.71358); Code2 + CollectResults 4.4 min
+      NEW BEST (before: 0.71507, run_057)
+
+2026-12-09 22:42:42  simplex 31: RMS best 0.71437, worst 0.71647; size 3.8% of the ranges
+2026-12-09 22:42:42  run_059 [reflection of the worst point]
+      Te = 3533.7 eV, ne = 1.927e+24 cm-3, R = 50.000 mcm  (nKr = 1.927e+20, N_Kr = 42.2%)
+      RMS = 0.71583 J/keV/sr/ns (28.06% of mean experiment), area model/exp 0.894,
+      peak shift -4.1 eV, k = 1.021 (RMS after k 0.71293); Code2 + CollectResults 4.4 min
+      best so far: 0.71437 (run_058)
+
+2026-12-09 22:47:04  simplex 32: RMS best 0.71437, worst 0.71646; size 3.7% of the ranges
+2026-12-09 22:47:04  run_060 [reflection of the worst point]
+      Te = 3449.6 eV, ne = 1.9798e+24 cm-3, R = 50.000 mcm  (nKr = 1.98e+20, N_Kr = 43.4%)
+      RMS = 0.71858 J/keV/sr/ns (28.17% of mean experiment), area model/exp 0.884,
+      peak shift -4.1 eV, k = 1.034 (RMS after k 0.71135); Code2 + CollectResults 4.4 min
+      best so far: 0.71437 (run_058)
+2026-12-09 22:51:26  [contraction inside] max_runs = 60 reached: no more Code2 runs
+2026-12-09 22:51:26  [shrink towards the best point] max_runs = 60 reached: no more Code2 runs
+2026-12-09 22:51:26  [shrink towards the best point] max_runs = 60 reached: no more Code2 runs
+2026-12-09 22:51:26  [shrink towards the best point] max_runs = 60 reached: no more Code2 runs
+
+2026-12-09 22:51:26  simplex 33: RMS best 0.71437, worst very bad; size 1.8% of the ranges
+
+2026-12-09 22:51:26  stop: max_runs reached
+
+RESULT (60 runs with results)
+  best: run_058  Te = 3554.0 eV, ne = 1.9204e+24 cm-3, R = 50.000 mcm  (nKr = 1.92e+20, N_Kr = 42.1%)
+  RMS = 0.71437 (28.00% of mean experiment), area model/exp 0.903, peak shift -4.1 eV, k = 1.011
+  runs with RMS <= 0.78581 (best x 1.10): 45; spread of the parameters among them:
+    Te  3449.6 .. 4426.9 eV   (bounds 2800 .. 5700)
+    ne  1.5134e+24 .. 1.9798e+24 cm-3   (bounds 1.3e+24 .. 3.5e+24)
+    R   48.998 .. 50 mcm   (bounds 44 .. 50)
+  files: fit_result.txt, fit_runs.txt, fit_best_vs.dat (best model vs experiment)
+
+2026-12-09 22:51:26  end
+
