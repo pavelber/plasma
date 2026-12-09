@@ -70,6 +70,21 @@ folder "results" next to the exe and writes into it:
       outside is used too). Both are scaled so that the area in the interval
       equals the area before convolution; areas and factors are in _tables.txt.
 
+  results\<subfolder name>_vs_<experiment file name>.dat   (if an experiment is found)
+      Comparison with experiment. The experiment file is any *experiment*.txt
+      (e.g. "Fr4-PQ3-Heb-experiment-for Pavlik.txt"): two columns, photon energy
+      [keV] and intensity in the units of the LSF curves (J/keV/sr/ns with
+      column3_factor = 40000). It is looked for in the run folder first, then
+      next to the exe (then every run is compared with it). The experiment is
+      compared with the lsf interval that overlaps its energies most; only the
+      experiment points inside the interval are used, the model is linearly
+      interpolated to the experiment energies. Columns: hvKeV, experiment,
+      conv_in, conv_all, conv_all - experiment. The residual is in _tables.txt
+      (section 4b) and in the console: RMS = sqrt(mean((model - exp)^2)) in the
+      experiment units and in % of the mean experiment; area ratio model/exp;
+      peak heights and positions (shift in eV); k = least-squares factor for
+      conv_all and the RMS after it (residual of the shape only).
+
 settings.txt (next to the exe; a commented template is written if missing)
   line_energies_eV     = 13031.189 13084.100
   opacity_energies_keV = 13.20104

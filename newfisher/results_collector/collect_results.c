@@ -1318,7 +1318,13 @@ typedef struct {
     double A0, Ain, Aall;     /* areas before, after "inside only", after "whole spectrum" (before scaling) */
     char file[400];           /* written file name (UTF-8) */
     char err[160];
+    double *E, *cin, *call;   /* the written curves (n points), kept for the comparison with experiment */
 } LsfRes;
+
+static void lsf_free(LsfRes *R)
+{
+    for (int q = 0; q < MAXLSF; q++) { free(R[q].E); free(R[q].cin); free(R[q].call); R[q].E = R[q].cin = R[q].call = NULL; }
+}
 
 static double lsf_kernel(const Lsf *c, double x)      /* x [keV], normalized to 1 */
 {
@@ -1363,6 +1369,7 @@ static double trap(const double *E, const double *y, int i0, int i1)
    both scaled to the area before convolution -> results\<run>_LSF_<Emin>-<Emax>.dat */
 static void do_lsf(const wchar_t *frpath, const wchar_t *resdir, const wchar_t *run, const Settings *S, LsfRes *R)
 {
+    lsf_free(R);
     memset(R, 0, MAXLSF * sizeof *R);
     if (!S->nlsf) return;
     Table T;
@@ -1415,7 +1422,9 @@ static void do_lsf(const wchar_t *frpath, const wchar_t *resdir, const wchar_t *
             fprintf(f, " %10.6f  %.4E  %.4E  %.4E\n", E[i], y[i], cin[i - i0] * fin, call[i - i0] * fall);
         fclose(f);
         r->ok = 1;
-        free(cin); free(call);
+        r->E = malloc(r->n * sizeof(double));
+        for (int i = 0; i < r->n; i++) { r->E[i] = E[i0 + i]; cin[i] *= fin; call[i] *= fall; }
+        r->cin = cin; r->call = call;
     }
     free(E); free(y);
 }
@@ -1437,6 +1446,175 @@ static void table_lsf(FILE *f, const Settings *S, const LsfRes *R)
         if (!R[q].ok) { fprintf(f, "  %-15s %s\n", iv, R[q].err[0] ? R[q].err : "not done"); continue; }
         fprintf(f, "  %-15s %6d %12.4E %12.4E %12.4E %10.6f %10.6f   results\\%s\n", iv, R[q].n, R[q].A0, R[q].Ain,
                 R[q].Aall, R[q].A0 / R[q].Ain, R[q].A0 / R[q].Aall, R[q].file);
+    }
+    fprintf(f, "\n");
+}
+
+/* ------------------------------------------- comparison with experiment */
+
+/* Experiment files: *experiment*.txt (any case) in the run folder; if there is none,
+   in the exe folder. Two columns: photon energy [keV], intensity (same units as the
+   LSF curves, i.e. YieFr1 * frames_factor * column3_factor). */
+#define MAXEXP 8
+typedef struct {
+    wchar_t path[MAX_PATH * 2];
+    char name[400];            /* file name, UTF-8 */
+    char out[400];             /* written comparison file */
+    char err[200];
+    int ok, q, n, nout;        /* lsf interval used, points compared, points outside it */
+    double lo, hi;             /* compared energy range */
+    double rms_all, rms_in, mean_exp, rel_all, rel_in;
+    double area_exp, area_mod, pk_exp, pk_mod, pk_exp_E, pk_mod_E;
+    double k, rms_k, rel_k;    /* best scale of conv_all and the residual after it */
+} ExpRes;
+
+static int find_experiments(const wchar_t *dir, ExpRes *X, int nx)
+{
+    wchar_t pat[MAX_PATH * 2];
+    swprintf(pat, MAX_PATH * 2, L"%ls\\*experiment*.txt", dir);
+    WIN32_FIND_DATAW fd;
+    HANDLE h = FindFirstFileW(pat, &fd);
+    if (h == INVALID_HANDLE_VALUE) return nx;
+    do {
+        if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) continue;
+        if (nx >= MAXEXP) break;
+        memset(&X[nx], 0, sizeof X[nx]);
+        swprintf(X[nx].path, MAX_PATH * 2, L"%ls\\%ls", dir, fd.cFileName);
+        snprintf(X[nx].name, sizeof X[nx].name, "%s", utf8(fd.cFileName));
+        nx++;
+    } while (FindNextFileW(h, &fd));
+    FindClose(h);
+    return nx;
+}
+
+static double lin_at(const double *E, const double *y, int n, double x)
+{
+    int a = 0, b = n - 1;
+    while (b - a > 1) { int m = (a + b) / 2; if (E[m] <= x) a = m; else b = m; }
+    double de = E[b] - E[a];
+    return de > 0 ? y[a] + (y[b] - y[a]) * (x - E[a]) / de : y[a];
+}
+
+/* Compares one experiment file with the LSF interval that overlaps it most;
+   writes results\<run>_vs_<experiment name>.dat */
+static void compare_experiment(ExpRes *X, const Settings *S, const LsfRes *R, const wchar_t *resdir,
+                               const wchar_t *run)
+{
+    Table T;
+    if (!read_table(X->path, 2, &T) || T.nr < 2) {
+        snprintf(X->err, sizeof X->err, "no two-column data in the file");
+        free(T.v);
+        return;
+    }
+    double e0 = T.v[0], e1 = T.v[2 * (T.nr - 1)];
+    if (e0 > e1) { double t = e0; e0 = e1; e1 = t; }
+    int best = -1;
+    double bo = 0;
+    for (int q = 0; q < S->nlsf; q++) {
+        if (!R[q].ok) continue;
+        double a = R[q].E[0] > e0 ? R[q].E[0] : e0, b = R[q].E[R[q].n - 1] < e1 ? R[q].E[R[q].n - 1] : e1;
+        if (b - a > bo) { bo = b - a; best = q; }
+    }
+    if (best < 0) {
+        snprintf(X->err, sizeof X->err, "no lsf interval (done) overlaps the experiment range %s - %s keV",
+                 num(e0), num(e1));
+        free(T.v);
+        return;
+    }
+    const LsfRes *r = &R[best];
+    X->q = best;
+    double lo = r->E[0], hi = r->E[r->n - 1];
+    double *xe = malloc(T.nr * sizeof(double)), *ye = malloc(T.nr * sizeof(double));
+    double *mi = malloc(T.nr * sizeof(double)), *ma = malloc(T.nr * sizeof(double));
+    int n = 0;
+    for (int i = 0; i < T.nr; i++) {
+        double x = T.v[2 * i];
+        if (x < lo || x > hi) { X->nout++; continue; }
+        xe[n] = x; ye[n] = T.v[2 * i + 1];
+        mi[n] = lin_at(r->E, r->cin, r->n, x);
+        ma[n] = lin_at(r->E, r->call, r->n, x);
+        n++;
+    }
+    free(T.v);
+    if (n < 2) {
+        snprintf(X->err, sizeof X->err, "fewer than 2 experiment points inside %s - %s keV", num(lo), num(hi));
+        free(xe); free(ye); free(mi); free(ma);
+        return;
+    }
+    X->n = n; X->lo = xe[0]; X->hi = xe[n - 1];
+    double s_a = 0, s_i = 0, s_e = 0, s_me = 0, s_mm = 0;
+    X->pk_exp = ye[0]; X->pk_exp_E = xe[0]; X->pk_mod = ma[0]; X->pk_mod_E = xe[0];
+    for (int i = 0; i < n; i++) {
+        s_a += (ma[i] - ye[i]) * (ma[i] - ye[i]);
+        s_i += (mi[i] - ye[i]) * (mi[i] - ye[i]);
+        s_e += ye[i];
+        s_me += ma[i] * ye[i];
+        s_mm += ma[i] * ma[i];
+        if (ye[i] > X->pk_exp) { X->pk_exp = ye[i]; X->pk_exp_E = xe[i]; }
+        if (ma[i] > X->pk_mod) { X->pk_mod = ma[i]; X->pk_mod_E = xe[i]; }
+    }
+    X->rms_all = sqrt(s_a / n);
+    X->rms_in = sqrt(s_i / n);
+    X->mean_exp = s_e / n;
+    X->rel_all = X->mean_exp != 0 ? 100 * X->rms_all / X->mean_exp : 0;
+    X->rel_in = X->mean_exp != 0 ? 100 * X->rms_in / X->mean_exp : 0;
+    X->area_exp = trap(xe, ye, 0, n - 1);
+    X->area_mod = trap(xe, ma, 0, n - 1);
+    X->k = s_mm > 0 ? s_me / s_mm : 0;
+    double s_k = 0;
+    for (int i = 0; i < n; i++) s_k += (X->k * ma[i] - ye[i]) * (X->k * ma[i] - ye[i]);
+    X->rms_k = sqrt(s_k / n);
+    X->rel_k = X->mean_exp != 0 ? 100 * X->rms_k / X->mean_exp : 0;
+
+    wchar_t stem[MAX_PATH], p[MAX_PATH * 2];
+    const wchar_t *fn = wcsrchr(X->path, L'\\');
+    wcsncpy(stem, fn ? fn + 1 : X->path, MAX_PATH - 1);
+    stem[MAX_PATH - 1] = 0;
+    wchar_t *dot = wcsrchr(stem, L'.');
+    if (dot) *dot = 0;
+    swprintf(p, MAX_PATH * 2, L"%ls\\%ls_vs_%ls.dat", resdir, run, stem);
+    snprintf(X->out, sizeof X->out, "%s_vs_", utf8(run));
+    snprintf(X->out + strlen(X->out), sizeof X->out - strlen(X->out), "%s.dat", utf8(stem));
+    FILE *f = _wfopen(p, L"w");
+    if (f) {
+        fprintf(f, "   hvKeV    experiment     conv_in    conv_all  conv_all-exp\n");
+        for (int i = 0; i < n; i++)
+            fprintf(f, " %10.5f  %.5E  %.4E  %.4E  %.4E\n", xe[i], ye[i], mi[i], ma[i], ma[i] - ye[i]);
+        fclose(f);
+    } else {
+        snprintf(X->out, sizeof X->out, "(cannot write)");
+    }
+    X->ok = 1;
+    free(xe); free(ye); free(mi); free(ma);
+}
+
+static void table_experiment(FILE *f, const Settings *S, const ExpRes *X, int nx)
+{
+    if (!nx) return;
+    fprintf(f, "4b. COMPARISON WITH EXPERIMENT (files *experiment*.txt: keV, intensity)\n"
+               "  Model = LSF curves of 4a (YieFr1 * %s), linear interpolation to the experiment energies;\n"
+               "  only experiment points inside the lsf interval are used.\n"
+               "  RMS = sqrt(mean((model - exp)^2)), in the experiment units; %% = RMS / mean(exp) * 100.\n"
+               "  k = best factor for conv_all (least squares), RMS(k*conv_all) = residual of the shape only.\n",
+            num(S->factor * S->col3));
+    for (int i = 0; i < nx; i++) {
+        const ExpRes *x = &X[i];
+        fprintf(f, "  Experiment: %s\n", x->name);
+        if (!x->ok) { fprintf(f, "    not compared: %s\n", x->err); continue; }
+        fprintf(f, "    lsf interval %s - %s keV; %d points compared (%s - %s keV), %d outside\n",
+                num(S->lsf[x->q].emin), num(S->lsf[x->q].emax), x->n, num(x->lo), num(x->hi), x->nout);
+        fprintf(f, "    mean experiment           %12.4E\n", x->mean_exp);
+        fprintf(f, "    RMS conv_all - exp        %12.4E   (%.1f %%)\n", x->rms_all, x->rel_all);
+        fprintf(f, "    RMS conv_in  - exp        %12.4E   (%.1f %%)\n", x->rms_in, x->rel_in);
+        fprintf(f, "    area exp / conv_all       %12.4E / %.4E   model/exp = %.4f\n", x->area_exp, x->area_mod,
+                x->area_exp != 0 ? x->area_mod / x->area_exp : 0);
+        fprintf(f, "    peak exp                  %12.4E at %.5f keV\n", x->pk_exp, x->pk_exp_E);
+        fprintf(f, "    peak conv_all             %12.4E at %.5f keV  (model/exp = %.4f, shift %+.1f eV)\n",
+                x->pk_mod, x->pk_mod_E, x->pk_exp != 0 ? x->pk_mod / x->pk_exp : 0,
+                (x->pk_mod_E - x->pk_exp_E) * 1000);
+        fprintf(f, "    best k for conv_all       %12.4f   RMS(k*conv_all - exp) = %.4E  (%.1f %%)\n", x->k, x->rms_k,
+                x->rel_k);
+        fprintf(f, "    file: results\\%s\n", x->out);
     }
     fprintf(f, "\n");
 }
@@ -1755,6 +1933,21 @@ int wmain(void)
                 if (LR[q].ok) fprintf(log, "Written: results\\%s (%d points)\n", LR[q].file, LR[q].n);
                 else fprintf(log, "LSF %s - %s keV not done: %s\n", num(S.lsf[q].emin), num(S.lsf[q].emax), LR[q].err);
         }
+        static ExpRes XR[MAXEXP];
+        int nx = find_experiments(rundir, XR, 0);
+        if (!nx) nx = find_experiments(base, XR, 0);
+        for (int i = 0; i < nx; i++) {
+            compare_experiment(&XR[i], &S, LR, resdir, dirs[d].name);
+            if (XR[i].ok) {
+                fprintf(log, "Experiment %s: %d points, RMS conv_all - exp = %.4E (%.1f %% of mean exp)\n"
+                             "Written: results\\%s\n", XR[i].name, XR[i].n, XR[i].rms_all, XR[i].rel_all, XR[i].out);
+                con("      vs %s: RMS = %.4g (%.1f %%), area model/exp = %.3f\n", XR[i].name, XR[i].rms_all,
+                    XR[i].rel_all, XR[i].area_exp != 0 ? XR[i].area_mod / XR[i].area_exp : 0);
+            } else {
+                fprintf(log, "Experiment %s not compared: %s\n", XR[i].name, XR[i].err);
+                con("      vs %s: not compared (%s)\n", XR[i].name, XR[i].err);
+            }
+        }
         /* full tables, then the short ones with the active zones only */
         for (int shortv = 0; shortv < 2; shortv++) {
             const int *act = shortv ? A.active : NULL;
@@ -1782,6 +1975,7 @@ int wmain(void)
             table_losses(ft, rundir, &A, eff, act);
             fprintf(ft, "3-4. Frames.dat: YieFr1 * %s, convolved -> results\\%s_Spektrum.dat\n\n", num(S.factor), nm);
             table_lsf(ft, &S, LR);
+            table_experiment(ft, &S, XR, nx);
             table_opacity(ft, eff, &S, act);
             table_ions(ft, &P[d], &A, act);
             fclose(ft);
