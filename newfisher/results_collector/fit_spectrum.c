@@ -9,7 +9,9 @@
    then CollectResults.exe in that folder, and reads the residual
    (convolved model conv_all - experiment) from results\*_vs_*.dat.
 
-   Results: fit_log.txt (one line per run, also used to resume),
+   Results: fit_log.txt (journal: every step, parameters, residual, simplex
+   state, stop reason; also all messages, since the exe is started by double
+   click), fit_runs.txt (table, one line per run, also used to resume),
    fit_result.txt (best point, near-optimal ranges), fit_best_vs.dat.
 
    Build: mingw32-make (see Makefile). */
@@ -34,12 +36,25 @@ static const char *PAR_NAME[NPAR] = {"Te", "ne", "R"};
 static const char *PAR_UNIT[NPAR] = {"eV", "cm-3", "mcm"};
 
 static wchar_t base[MAX_PATH];
-static FILE *flog;              /* fit_log.txt */
+static FILE *flog;              /* fit_runs.txt: table */
+static FILE *fjour;             /* fit_log.txt: journal */
 
+/* every message goes to the console window and to fit_log.txt */
 static void con(const char *fmt, ...)
 {
-    va_list ap; va_start(ap, fmt); vprintf(fmt, ap); va_end(ap);
+    va_list ap;
+    va_start(ap, fmt); vprintf(fmt, ap); va_end(ap);
     fflush(stdout);
+    if (fjour) { va_start(ap, fmt); vfprintf(fjour, fmt, ap); va_end(ap); fflush(fjour); }
+}
+
+static const char *now_str(void)
+{
+    static char b[48];
+    SYSTEMTIME t; GetLocalTime(&t);
+    snprintf(b, sizeof b, "%04d-%02d-%02d %02d:%02d:%02d", t.wYear, t.wMonth, t.wDay,
+             t.wHour, t.wMinute, t.wSecond);
+    return b;
 }
 
 static char *utf8(const wchar_t *w)
@@ -59,7 +74,8 @@ static int own_console(void)
 static void finish(int code)
 {
     if (flog) fclose(flog);
-    if (own_console()) { con("\nPress Enter to close..."); getchar(); }
+    if (fjour) { fprintf(fjour, "\n%s  end\n\n", now_str()); fclose(fjour); fjour = NULL; }
+    if (own_console()) { printf("\nPress Enter to close..."); fflush(stdout); getchar(); }
     exit(code);
 }
 
@@ -462,6 +478,25 @@ static void to_phys(const double *u, double *x)
     }
 }
 
+static const char *step = "";       /* Nelder-Mead step, for the journal */
+static int best_i = -1;              /* index in ev[] of the best run so far */
+
+static void par_str(char *b, size_t n, const double *x, double nkr, double pct)
+{
+    snprintf(b, n, "Te = %.1f eV, ne = %.5g cm-3, R = %.3f mcm  (nKr = %.4g, N_Kr = %.1f%%)",
+             x[0], x[1], x[2], nkr, pct);
+}
+
+static void note_best(int i)
+{
+    if (!ev[i].ok) return;
+    if (best_i < 0) { con("      best so far\n"); best_i = i; }
+    else if (ev[i].rms < ev[best_i].rms) {
+        con("      NEW BEST (before: %.5f, run_%03d)\n", ev[best_i].rms, ev[best_i].run);
+        best_i = i;
+    } else con("      best so far: %.5f (run_%03d)\n", ev[best_i].rms, ev[best_i].run);
+}
+
 static double evaluate(double *u)
 {
     for (int i = 0; i < nfree; i++) {
@@ -471,8 +506,15 @@ static double evaluate(double *u)
     }
     double x[NPAR];
     to_phys(u, x);
+    char ps[256];
     for (int i = 0; i < nev; i++)
-        if (same_point(ev[i].x, x)) return ev[i].ok ? ev[i].rms : BAD;
+        if (same_point(ev[i].x, x)) {
+            if (ev[i].ok)
+                con("%s  [%s] the point of run_%03d again: RMS %.5f, not recomputed\n",
+                    now_str(), step, ev[i].run, ev[i].rms);
+            else con("%s  [%s] the point was already rejected (N_Kr > 100%%)\n", now_str(), step);
+            return ev[i].ok ? ev[i].rms : BAD;
+        }
 
     Eval *E = &ev[nev++];
     memset(E, 0, sizeof *E);
@@ -480,11 +522,17 @@ static double evaluate(double *u)
     E->nkr = x[1] * F.kr_ratio;
     E->nkr_pct = 100 * kr_atoms(x) / F.kr_max;
     if (E->nkr_pct > 100) {
-        con("  Te=%.0f ne=%.4g R=%.3f: N_Kr = %.1f%% > 100%%, not run\n", x[0], x[1], x[2], E->nkr_pct);
+        par_str(ps, sizeof ps, x, E->nkr, E->nkr_pct);
+        con("%s  [%s] %s\n      N_Kr > 100%% of %.3g atoms: not run, counted as very bad\n",
+            now_str(), step, ps, F.kr_max);
         log_line(flog, E);
         return BAD;
     }
-    if (nruns >= F.max_runs) { nev--; return BAD; }
+    if (nruns >= F.max_runs) {
+        nev--;
+        con("%s  [%s] max_runs = %d reached: no more Code2 runs\n", now_str(), step, F.max_runs);
+        return BAD;
+    }
     E->run = ++nruns;
 
     wchar_t dir[MAX_PATH * 2], p[MAX_PATH * 2], vs[MAX_PATH * 2];
@@ -526,9 +574,8 @@ static double evaluate(double *u)
     fclose(f);
     free(out);
 
-    SYSTEMTIME t0; GetLocalTime(&t0);
-    con("run %03d  %02d:%02d  Te=%.0f eV  ne=%.4g  R=%.3f mcm  (N_Kr %.1f%%) ...",
-        E->run, t0.wHour, t0.wMinute, x[0], x[1], x[2], E->nkr_pct);
+    par_str(ps, sizeof ps, x, E->nkr, E->nkr_pct);
+    con("%s  run_%03d [%s]\n      %s\n", now_str(), E->run, step, ps);
     DWORD tick = GetTickCount();
     swprintf(p, MAX_PATH * 2, L"%ls\\screen.log", dir);
     run_proc(F.code2, dir, p);
@@ -538,13 +585,19 @@ static double evaluate(double *u)
     run_proc(cr, dir, p);
     E->ok = read_vs(dir, E, vs);
     double min = (GetTickCount() - tick) / 60000.0;
-    if (E->ok) con(" RMS %.4f (%.1f%%)  %.1f min\n", E->rms, E->rms_pct, min);
-    else con(" FAILED (see run_%03d\\screen.log)  %.1f min\n", E->run, min);
+    if (E->ok) {
+        con("      RMS = %.5f J/keV/sr/ns (%.2f%% of mean experiment), area model/exp %.3f,\n"
+            "      peak shift %+.1f eV, k = %.3f (RMS after k %.5f); Code2 + CollectResults %.1f min\n",
+            E->rms, E->rms_pct, E->area, E->dpeak, E->k, E->rms_k, min);
+        note_best((int)(E - ev));
+    } else
+        con("      FAILED: no comparison with the experiment (see run_%03d\\screen.log,\n"
+            "      run_%03d\\results\\log.txt); counted as very bad; %.1f min\n", E->run, E->run, min);
     log_line(flog, E);
     return E->ok ? E->rms : BAD;
 }
 
-/* previous fit_log.txt: reuse finished runs with the same kr_ratio and td_add */
+/* previous fit_runs.txt: reuse finished runs with the same kr_ratio and td_add */
 static void load_log(const wchar_t *path)
 {
     Text T;
@@ -593,9 +646,14 @@ static void nelder_mead(double *best_u)
     for (int i = 0; i <= n; i++) {
         for (int k = 0; k < n; k++) s[i][k] = 0.5;
         if (i > 0) s[i][i - 1] = 0.75;
+        static char lab[64];
+        if (i == 0) snprintf(lab, sizeof lab, "start: centre of the ranges");
+        else snprintf(lab, sizeof lab, "start: %s + 1/4 of its range", PAR_NAME[freej[i - 1]]);
+        step = lab;
         fv[i] = evaluate(s[i]);
     }
     const char *why = "max_runs reached";
+    int iter = 0;
     for (;;) {
         /* sort */
         for (int i = 1; i <= n; i++)
@@ -603,6 +661,16 @@ static void nelder_mead(double *best_u)
                 double t = fv[j]; fv[j] = fv[j - 1]; fv[j - 1] = t;
                 for (int k = 0; k < n; k++) { t = s[j][k]; s[j][k] = s[j - 1][k]; s[j - 1][k] = t; }
             }
+        {
+            double diam = 0;
+            for (int i = 1; i <= n; i++)
+                for (int k = 0; k < n; k++)
+                    if (fabs(s[i][k] - s[0][k]) > diam) diam = fabs(s[i][k] - s[0][k]);
+            char wb[32] = "very bad";
+            if (fv[n] < BAD) snprintf(wb, sizeof wb, "%.5f", fv[n]);
+            con("\n%s  simplex %d: RMS best %.5f, worst %s; size %.1f%% of the ranges\n",
+                now_str(), ++iter, fv[0], wb, 100 * diam);
+        }
         if (nruns >= F.max_runs) break;
         if (simplex_done(s, fv, n, &why)) break;
         double c[NPAR], xr[NPAR], xe[NPAR], xc[NPAR];
@@ -612,9 +680,11 @@ static void nelder_mead(double *best_u)
             c[k] /= n;
         }
         for (int k = 0; k < n; k++) xr[k] = c[k] + (c[k] - s[n][k]);
+        step = "reflection of the worst point";
         double fr = evaluate(xr);
         if (fr < fv[0]) {
             for (int k = 0; k < n; k++) xe[k] = c[k] + 2 * (c[k] - s[n][k]);
+            step = "expansion (reflection was the best)";
             double fe = evaluate(xe);
             if (fe < fr) { memcpy(s[n], xe, sizeof xe); fv[n] = fe; }
             else { memcpy(s[n], xr, sizeof xr); fv[n] = fr; }
@@ -624,14 +694,16 @@ static void nelder_mead(double *best_u)
         int outside = fr < fv[n];
         for (int k = 0; k < n; k++)
             xc[k] = outside ? c[k] + 0.5 * (xr[k] - c[k]) : c[k] + 0.5 * (s[n][k] - c[k]);
+        step = outside ? "contraction outside" : "contraction inside";
         double fc = evaluate(xc);
         if (fc < (outside ? fr : fv[n])) { memcpy(s[n], xc, sizeof xc); fv[n] = fc; continue; }
+        step = "shrink towards the best point";
         for (int i = 1; i <= n; i++) {          /* shrink towards the best point */
             for (int k = 0; k < n; k++) s[i][k] = s[0][k] + 0.5 * (s[i][k] - s[0][k]);
             fv[i] = evaluate(s[i]);
         }
     }
-    con("\nStop: %s\n", why);
+    con("\n%s  stop: %s\n", now_str(), why);
     for (int k = 0; k < n; k++) best_u[k] = s[0][k];
 }
 
@@ -697,9 +769,17 @@ static void report(void)
         swprintf(dst, MAX_PATH * 2, L"%ls\\fit_best_vs.dat", base);
         CopyFileW(vs, dst, FALSE);
     }
-    con("\nBest: run_%03d  Te=%.1f eV  ne=%.5g  R=%.3f mcm  N_Kr=%.1f%%  RMS=%.5f (%.2f%%)\n",
-        B->run, B->x[0], B->x[1], B->x[2], B->nkr_pct, B->rms, B->rms_pct);
-    con("See fit_result.txt, fit_log.txt, fit_best_vs.dat\n");
+    char ps[256];
+    par_str(ps, sizeof ps, B->x, B->nkr, B->nkr_pct);
+    con("\nRESULT (%d runs with results)\n  best: run_%03d  %s\n", n, B->run, ps);
+    con("  RMS = %.5f (%.2f%% of mean experiment), area model/exp %.3f, peak shift %+.1f eV, k = %.3f\n",
+        B->rms, B->rms_pct, B->area, B->dpeak, B->k);
+    con("  runs with RMS <= %.5f (best x %.2f): %d; spread of the parameters among them:\n",
+        lim, 1 + F.near_frac, cnt);
+    for (int j = 0; j < NPAR; j++)
+        con("    %-3s %.5g .. %.5g %s   (bounds %.5g .. %.5g)\n", PAR_NAME[j], mn[j], mx[j],
+            PAR_UNIT[j], F.lo[j], F.hi[j]);
+    con("  files: fit_result.txt, fit_runs.txt, fit_best_vs.dat (best model vs experiment)\n");
 }
 
 /* ----------------------------------------------------------------- main */
@@ -735,9 +815,12 @@ int wmain(void)
     if (n == 0 || n >= MAX_PATH) GetCurrentDirectoryW(MAX_PATH, base);
     else { wchar_t *s = wcsrchr(base, L'\\'); if (s) *s = 0; }
 
-    con("FitSpectrum: %s\n\n", utf8(base));
     char err[300];
     wchar_t p[MAX_PATH * 2];
+    swprintf(p, MAX_PATH * 2, L"%ls\\fit_log.txt", base);
+    fjour = _wfopen(p, L"a");
+    if (fjour) fprintf(fjour, "==================================================================\n");
+    con("%s  FitSpectrum started in %s\n\n", now_str(), utf8(base));
     swprintf(p, MAX_PATH * 2, L"%ls\\fit.txt", base);
     if (!read_fit(p, &F, err, sizeof err)) { con("%s\n", err); finish(1); }
     swprintf(p, MAX_PATH * 2, L"%ls\\Params2.inp", base);
@@ -768,14 +851,27 @@ int wmain(void)
     }
     con("  nKr = ne x %.3g; Kr limit %.3g atoms; %s; Code2: %s\n", F.kr_ratio, F.kr_max,
         P.td ? "TD = Te + td_add" : "u3D lines kept", utf8(wcsrchr(F.code2, L'\\') + 1));
-    con("  at most %d Code2 runs\n\n", F.max_runs);
+    con("  at most %d Code2 runs\n", F.max_runs);
+    con("  residual: RMS of (convolved model conv_all - experiment) at the experiment points\n"
+        "  inside the lsf interval of settings.txt, in J/keV/sr/ns (no free factor)\n");
+    con("  method: Nelder-Mead simplex, start at the centre of the ranges; stop when the\n"
+        "  simplex is < 2%% of the ranges, or RMS differs by < 0.1%% over it, or max_runs\n\n");
 
-    swprintf(p, MAX_PATH * 2, L"%ls\\fit_log.txt", base);
+    swprintf(p, MAX_PATH * 2, L"%ls\\fit_runs.txt", base);
     load_log(p);
-    if (nev) con("fit_log.txt: %d finished runs are reused\n\n", nev);
+    if (nev) {
+        con("fit_runs.txt: %d finished runs of an earlier start are reused (not recomputed):\n", nev);
+        for (int i = 0; i < nev; i++) {
+            char ps[256];
+            par_str(ps, sizeof ps, ev[i].x, ev[i].nkr, ev[i].nkr_pct);
+            con("  run_%03d  %s  RMS %.5f\n", ev[i].run, ps, ev[i].rms);
+            if (best_i < 0 || ev[i].rms < ev[best_i].rms) best_i = i;
+        }
+        con("\n");
+    }
     int fresh = !file_exists(p);
     flog = _wfopen(p, L"a");
-    if (!flog) { con("Cannot write fit_log.txt\n"); finish(1); }
+    if (!flog) { con("Cannot write fit_runs.txt\n"); finish(1); }
     if (fresh) fputs(LOG_HEAD, flog);
 
     double u[NPAR];
