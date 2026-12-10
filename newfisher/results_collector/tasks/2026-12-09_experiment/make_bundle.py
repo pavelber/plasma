@@ -13,7 +13,7 @@ import os, shutil, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 RC = os.path.dirname(os.path.dirname(HERE))          # results_collector
-FITS = ['PQ3_Fr4_fit', 'PQ3_Fr4_fit2', 'PQ3_Fr4_fit3']
+FITS = ['PQ3_Fr4_fit', 'PQ3_Fr4_fit2', 'PQ3_Fr4_fit3', 'PQ3_Fr4_fit4']
 RUN_KEEP = {'Params2.inp', 'settings.txt', 'screen.log', 'collect_screen.txt', 'Timing.log'}
 
 

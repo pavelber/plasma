@@ -257,6 +257,7 @@ typedef struct {
     int have[NPAR];
     double kr_ratio, kr_max, td_add, near_frac;
     int max_runs;
+    double x0[NPAR]; int have_x0;
     wchar_t code2[MAX_PATH];
 } Fit;
 
@@ -270,6 +271,7 @@ static const char *FIT_TEMPLATE =
 "kr_max_atoms = 2.39e14  # Kr atoms available: N_Kr% = nKr*V/kr_max_atoms*100, must be <= 100\n"
 "td_add = 307          # TD = Te + td_add [eV] (only if Params2.inp has TD, not u3D)\n"
 "max_runs = 45         # at most this many Code2 runs\n"
+"# start = 3554 1.92e24 50   # Te ne R of the first point; default: centre of the ranges\n"
 "near = 0.1            # fit_result.txt: runs with RMS <= (1+near)*best RMS\n"
 "# code2 = Co2feb26_Generic_v3.exe   # default: the only other exe in this folder\n";
 
@@ -283,7 +285,7 @@ static void strip(char *s)
 static int read_fit(const wchar_t *path, Fit *F, char *err, size_t esz)
 {
     F->kr_ratio = 1e-4; F->kr_max = 2.39e14; F->td_add = 307; F->near_frac = 0.1;
-    F->max_runs = 45; F->code2[0] = 0;
+    F->max_runs = 45; F->code2[0] = 0; F->have_x0 = 0;
     for (int j = 0; j < NPAR; j++) F->have[j] = 0;
     Text T;
     if (!read_text(path, &T)) {
@@ -319,11 +321,26 @@ static int read_fit(const wchar_t *path, Fit *F, char *err, size_t esz)
         else if (!_stricmp(name, "td_add")) F->td_add = atof(p);
         else if (!_stricmp(name, "near")) F->near_frac = atof(p);
         else if (!_stricmp(name, "max_runs")) F->max_runs = atoi(p);
+        else if (!_stricmp(name, "start")) {
+            for (int q = 0; q < NPAR; q++) {
+                char *e;
+                F->x0[q] = strtod(p, &e);
+                if (e == p) { snprintf(err, esz, "fit.txt line %d: start needs Te ne R", i + 1); return 0; }
+                p = e;
+            }
+            F->have_x0 = 1;
+        }
         else if (!_stricmp(name, "code2")) MultiByteToWideChar(CP_UTF8, 0, p, -1, F->code2, MAX_PATH);
         else { snprintf(err, esz, "fit.txt line %d: unknown name \"%s\"", i + 1, name); return 0; }
     }
     for (int j = 0; j < NPAR; j++)
         if (!F->have[j]) { snprintf(err, esz, "fit.txt: no line for %s", PAR_NAME[j]); return 0; }
+    if (F->have_x0)
+        for (int j = 0; j < NPAR; j++)
+            if (F->x0[j] < F->lo[j] || F->x0[j] > F->hi[j]) {
+                snprintf(err, esz, "fit.txt: start %s = %g is outside %g .. %g", PAR_NAME[j], F->x0[j], F->lo[j], F->hi[j]);
+                return 0;
+            }
     if (F->max_runs < 1 || F->max_runs > MAXRUN) F->max_runs = 45;
     return 1;
 }
@@ -643,12 +660,21 @@ static void nelder_mead(double *best_u)
 {
     int n = nfree;
     double s[NPAR + 1][NPAR], fv[NPAR + 1];
+    double u0[NPAR];
+    for (int k = 0; k < n; k++) {
+        int j = freej[k];
+        u0[k] = F.have_x0 ? (F.x0[j] - F.lo[j]) / (F.hi[j] - F.lo[j]) : 0.5;
+    }
     for (int i = 0; i <= n; i++) {
-        for (int k = 0; k < n; k++) s[i][k] = 0.5;
-        if (i > 0) s[i][i - 1] = 0.75;
+        for (int k = 0; k < n; k++) s[i][k] = u0[k];
+        int up = 1;
+        if (i > 0) {
+            up = u0[i - 1] + 0.25 <= 1.0;
+            s[i][i - 1] += up ? 0.25 : -0.25;
+        }
         static char lab[64];
-        if (i == 0) snprintf(lab, sizeof lab, "start: centre of the ranges");
-        else snprintf(lab, sizeof lab, "start: %s + 1/4 of its range", PAR_NAME[freej[i - 1]]);
+        if (i == 0) snprintf(lab, sizeof lab, F.have_x0 ? "start: the start point of fit.txt" : "start: centre of the ranges");
+        else snprintf(lab, sizeof lab, "start: %s %c 1/4 of its range", PAR_NAME[freej[i - 1]], up ? '+' : '-');
         step = lab;
         fv[i] = evaluate(s[i]);
     }
@@ -854,7 +880,8 @@ int wmain(void)
     con("  at most %d Code2 runs\n", F.max_runs);
     con("  residual: RMS of (convolved model conv_all - experiment) at the experiment points\n"
         "  inside the lsf interval of settings.txt, in J/keV/sr/ns (no free factor)\n");
-    con("  method: Nelder-Mead simplex, start at the centre of the ranges; stop when the\n"
+    if (F.have_x0) con("  start point: Te %.5g eV, ne %.5g cm-3, R %.5g mcm\n", F.x0[0], F.x0[1], F.x0[2]);
+    con("  method: Nelder-Mead simplex, start at the centre of the ranges (or start =); stop when the\n"
         "  simplex is < 2%% of the ranges, or RMS differs by < 0.1%% over it, or max_runs\n\n");
 
     swprintf(p, MAX_PATH * 2, L"%ls\\fit_runs.txt", base);
