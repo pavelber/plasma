@@ -367,6 +367,13 @@ BSs, Cap (`ZONE[] = {1, 0, 2}`).
   в fit.txt, 31 расчёт): Te 3.39 кэВ, ne 2.00e24, R 51.0 мкм, N_Kr 47 %, RMS 0.711 —
   большие R не помогают. Сборка `PQ3_Fr4_2026-12-10.zip` (29 МБ), письмо
   `Письмо_Славе_2026-12-10_R60.txt`, график `fit4_best.png`. Всего ~16 ч счёта.
+  He-α (2026-12-11): эксперимент `Fr4-PQ3-Hea-experiment-for Pavlik.txt` (из xlsx,
+  уже /пропускание/0.52). `hea_compare.py` — для всех 156 расчётов жёсткие ссылки в
+  `Hea_compare\<fit>_<run>`, `settings_hea_heb.txt` (обе lsf), CollectResults →
+  `Hea_compare\hea_table.txt`. Слайд 9: He-a RMS 12.9 (51 %); fit4 run_029: 9.9 (39 %);
+  лучший по He-a fit4 run_011 (Te 3.43, ne 2.26e24, R 49.6): 9.0 (36 %), но He-b 1.01.
+  Модель ниже по энергии на 4–6 эВ. `compare_exp.py` теперь рисует и окно He-a.
+  Письмо `Письмо_Славе_2026-12-11_Hea.txt`, графики `hea_*.png`.
 
 ---
 

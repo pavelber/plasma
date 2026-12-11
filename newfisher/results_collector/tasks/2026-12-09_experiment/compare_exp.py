@@ -68,8 +68,13 @@ def main():
         for x, y1, y2, y3 in zip(xs, yexp, yin, yall):
             f.write('%.5f\t%.5f\t%.5f\t%.5f\n' % (x, y1, y2, y3))
 
+    if not (xs[0] < 15.15 and xs[-1] > 15.47):      # not the He-b window: RMS and area only
+        for name, ym in (('conv_in', yin), ('conv_all', yall)):
+            rms = math.sqrt(sum((p - q) ** 2 for p, q in zip(yexp, ym)) / len(xs))
+            print('%-8s area model/exp %.3f | rms %.3f' % (name, trap(xs, ym) / trap(xs, yexp), rms))
+    heb = xs[0] < 15.15 and xs[-1] > 15.47
     stats = []
-    for name, ym in (('conv_in', yin), ('conv_all', yall)):
+    for name, ym in (('conv_in', yin), ('conv_all', yall)) if heb else ():
         ae, am = trap(xs, yexp), trap(xs, ym)
         pe, pm = peak(xs, yexp, 15.40, 15.47), peak(xs, ym, 15.40, 15.47)
         se, sm = peak(xs, yexp, 15.25, 15.33), peak(xs, ym, 15.25, 15.33)
@@ -86,9 +91,10 @@ def main():
 
     # --- SVG ---
     W, H, L, R, T, B = 900, 600, 80, 30, 50, 70
-    x0, x1 = 15.05, 15.61
+    x0, x1 = (15.05, 15.61) if heb else (math.floor(min(ex) * 20) / 20, math.ceil(max(ex) * 20) / 20)
     ymax = max(max(yexp), max(yin), max(yall)) * 1.1
-    ymax = math.ceil(ymax)
+    ystep = 2 if ymax <= 20 else 10 if ymax <= 100 else 20
+    ymax = math.ceil(ymax / ystep) * ystep
     X = lambda x: L + (x - x0) / (x1 - x0) * (W - L - R)
     Y = lambda y: H - B - y / ymax * (H - T - B)
 
@@ -99,14 +105,14 @@ def main():
 
     s = ['<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" font-family="Arial" font-size="14">' % (W, H),
          '<rect width="100%" height="100%" fill="white"/>']
-    for i in range(0, int(ymax) + 1, 2 if ymax > 8 else 1):
+    for i in range(0, int(ymax) + 1, ystep if ymax > 8 else 1):
         s.append('<line x1="%d" x2="%d" y1="%.1f" y2="%.1f" stroke="#ddd"/>' % (L, W - R, Y(i), Y(i)))
         s.append('<text x="%d" y="%.1f" text-anchor="end">%d</text>' % (L - 6, Y(i) + 5, i))
-    xt = 15.1
+    xt = 15.1 if heb else math.ceil(x0 * 20) / 20
     while xt <= x1 + 1e-9:
         s.append('<line y1="%d" y2="%d" x1="%.1f" x2="%.1f" stroke="#ddd"/>' % (T, H - B, X(xt), X(xt)))
-        s.append('<text x="%.1f" y="%d" text-anchor="middle">%.1f</text>' % (X(xt), H - B + 20, xt))
-        xt += 0.1
+        s.append('<text x="%.1f" y="%d" text-anchor="middle">%.*f</text>' % (X(xt), H - B + 20, 1 if heb else 2, xt))
+        xt += 0.1 if heb else 0.05
     s.append('<rect x="%d" y="%d" width="%d" height="%d" fill="none" stroke="black"/>' % (L, T, W - L - R, H - T - B))
     s.append('<text x="%d" y="%d" text-anchor="middle">Photon energy (keV)</text>' % ((L + W - R) / 2, H - 25))
     s.append('<text transform="translate(22,%d) rotate(-90)" text-anchor="middle">J/keV/sr/ns</text>' % ((T + H - B) / 2))
