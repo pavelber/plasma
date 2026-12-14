@@ -29,6 +29,7 @@
 #define NTP    10
 #define NPAR   3
 #define MAXRUN 1000
+#define MAXVS 4      /* experiments compared at once */
 #define UGRID  1000.0          /* trial points are rounded to 1/1000 of each range */
 #define BAD    1e30
 
@@ -351,8 +352,12 @@ typedef struct {
     int run;                   /* run number, 0 = not run (Kr limit) */
     double x[NPAR];            /* Te, ne, R */
     double nkr, nkr_pct;
-    double rms, rms_pct, k, rms_k, area, dpeak;
+    double rms, rms_pct, k, rms_k, area, dpeak;   /* with several experiments: rms = rms_pct =
+                                                   sum of RMS% over them, the rest 0 */
     int ok;
+    int nvs;                                       /* experiments compared (0 = loaded from log) */
+    char vlab[MAXVS][64];
+    double vrms[MAXVS], vpct[MAXVS], varea[MAXVS], vk[MAXVS], vdpk[MAXVS];
 } Eval;
 
 static Eval ev[MAXRUN * 2];
@@ -412,16 +417,9 @@ static int link_pattern(const wchar_t *dir, const wchar_t *pattern)
     return n;
 }
 
-/* reads results\*_vs_*.dat: hvKeV experiment conv_in conv_all diff */
-static int read_vs(const wchar_t *dir, Eval *E, wchar_t *found)
+/* one results\*_vs_*.dat: hvKeV experiment conv_in conv_all diff */
+static int read_one(const wchar_t *found, Eval *E)
 {
-    wchar_t p[MAX_PATH * 2];
-    swprintf(p, MAX_PATH * 2, L"%ls\\results\\*_vs_*.dat", dir);
-    WIN32_FIND_DATAW fd;
-    HANDLE h = FindFirstFileW(p, &fd);
-    if (h == INVALID_HANDLE_VALUE) return 0;
-    FindClose(h);
-    swprintf(found, MAX_PATH * 2, L"%ls\\results\\%ls", dir, fd.cFileName);
     Text T;
     if (!read_text(found, &T)) return 0;
     double s2 = 0, se = 0, sme = 0, smm = 0, ae = 0, am = 0;
@@ -454,6 +452,42 @@ static int read_vs(const wchar_t *dir, Eval *E, wchar_t *found)
     return 1;
 }
 
+/* all results\*_vs_*.dat of a run. One file: its RMS is the residual. Several (one per
+   *experiment*.txt, e.g. He-a and He-b): the residual is the sum of their RMS in % of the
+   mean experiment, so that lines of different intensity weigh equally. */
+static int read_vs(const wchar_t *dir, Eval *E, wchar_t *found)
+{
+    wchar_t p[MAX_PATH * 2], f[MAX_PATH * 2];
+    swprintf(p, MAX_PATH * 2, L"%ls\\results\\*_vs_*.dat", dir);
+    WIN32_FIND_DATAW fd;
+    HANDLE h = FindFirstFileW(p, &fd);
+    E->nvs = 0;
+    if (h == INVALID_HANDLE_VALUE) return 0;
+    do {
+        Eval one;
+        swprintf(f, MAX_PATH * 2, L"%ls\\results\\%ls", dir, fd.cFileName);
+        if (E->nvs >= MAXVS || !read_one(f, &one)) continue;
+        if (E->nvs == 0) { wcscpy(found, f); *E = (Eval){ .run = E->run, .nkr = E->nkr, .nkr_pct = E->nkr_pct,
+            .x = { E->x[0], E->x[1], E->x[2] }, .rms = one.rms, .rms_pct = one.rms_pct, .k = one.k,
+            .rms_k = one.rms_k, .area = one.area, .dpeak = one.dpeak }; }
+        int i = E->nvs++;
+        const wchar_t *lab = wcsstr(fd.cFileName, L"_vs_");
+        snprintf(E->vlab[i], sizeof E->vlab[i], "%s", utf8(lab ? lab + 4 : fd.cFileName));
+        char *dot = strrchr(E->vlab[i], '.'); if (dot) *dot = 0;
+        for (char *c = E->vlab[i]; *c; c++) if (*c == ' ') *c = '_';
+        E->vrms[i] = one.rms; E->vpct[i] = one.rms_pct; E->varea[i] = one.area;
+        E->vk[i] = one.k; E->vdpk[i] = one.dpeak;
+    } while (FindNextFileW(h, &fd));
+    FindClose(h);
+    if (E->nvs > 1) {
+        double sum = 0;
+        for (int i = 0; i < E->nvs; i++) sum += E->vpct[i];
+        E->rms = E->rms_pct = sum;
+        E->k = E->rms_k = E->area = E->dpeak = 0;
+    }
+    return E->nvs > 0;
+}
+
 static double kr_atoms(const double *x)
 {
     double r = x[2] * 1e-4;
@@ -464,8 +498,14 @@ static void log_line(FILE *f, const Eval *E)
 {
     fprintf(f, "%5d  %10.6g  %11.6g  %10.6g  %11.4g  %7.2f  %9.3g  %7.1f  ",
             E->run, E->x[0], E->x[1], E->x[2], E->nkr, E->nkr_pct, F.kr_ratio, F.td_add);
-    if (E->ok) fprintf(f, "%10.5f  %7.2f  %7.4f  %10.5f  %7.4f  %7.2f  ok\n",
-                       E->rms, E->rms_pct, E->k, E->rms_k, E->area, E->dpeak);
+    if (E->ok) {
+        fprintf(f, "%10.5f  %7.2f  %7.4f  %10.5f  %7.4f  %7.2f  ok",
+                E->rms, E->rms_pct, E->k, E->rms_k, E->area, E->dpeak);
+        if (E->nvs > 1)
+            for (int i = 0; i < E->nvs; i++)
+                fprintf(f, "   %s RMS %.5f %.2f%% area %.4f", E->vlab[i], E->vrms[i], E->vpct[i], E->varea[i]);
+        fputc('\n', f);
+    }
     else fprintf(f, "%10s  %7s  %7s  %10s  %7s  %7s  %s\n", "-", "-", "-", "-", "-", "-",
                  E->run ? "failed" : "Kr>max");
     fflush(f);
@@ -602,7 +642,13 @@ static double evaluate(double *u)
     run_proc(cr, dir, p);
     E->ok = read_vs(dir, E, vs);
     double min = (GetTickCount() - tick) / 60000.0;
-    if (E->ok) {
+    if (E->ok && E->nvs > 1) {
+        for (int i = 0; i < E->nvs; i++)
+            con("      %s: RMS = %.5f (%.2f%% of mean experiment), area model/exp %.3f, k = %.3f\n",
+                E->vlab[i], E->vrms[i], E->vpct[i], E->varea[i], E->vk[i]);
+        con("      residual = sum of RMS%% = %.3f; Code2 + CollectResults %.1f min\n", E->rms, min);
+        note_best((int)(E - ev));
+    } else if (E->ok) {
         con("      RMS = %.5f J/keV/sr/ns (%.2f%% of mean experiment), area model/exp %.3f,\n"
             "      peak shift %+.1f eV, k = %.3f (RMS after k %.5f); Code2 + CollectResults %.1f min\n",
             E->rms, E->rms_pct, E->area, E->dpeak, E->k, E->rms_k, min);
@@ -765,9 +811,17 @@ static void report(void)
     fprintf(f, "  ne      = %.5g cm-3 (nD)\n", B->x[1]);
     fprintf(f, "  R       = %.3f mcm\n", B->x[2]);
     fprintf(f, "  nKr     = %.4g cm-3, N_Kr = %.1f%% of %.3g atoms\n", B->nkr, B->nkr_pct, F.kr_max);
-    fprintf(f, "  RMS     = %.5f J/keV/sr/ns (%.2f%% of mean experiment)\n", B->rms, B->rms_pct);
-    fprintf(f, "  area model/exp = %.4f, peak shift %.2f eV, k = %.4f, RMS after k = %.5f\n\n",
-            B->area, B->dpeak, B->k, B->rms_k);
+    if (B->nvs > 1) {
+        fprintf(f, "  residual = sum of RMS%% over the experiments = %.3f\n", B->rms);
+        for (int i = 0; i < B->nvs; i++)
+            fprintf(f, "  %s: RMS = %.5f (%.2f%% of mean experiment), area model/exp %.4f, k = %.4f\n",
+                    B->vlab[i], B->vrms[i], B->vpct[i], B->varea[i], B->vk[i]);
+        fputc('\n', f);
+    } else {
+        fprintf(f, "  RMS     = %.5f J/keV/sr/ns (%.2f%% of mean experiment)\n", B->rms, B->rms_pct);
+        fprintf(f, "  area model/exp = %.4f, peak shift %.2f eV, k = %.4f, RMS after k = %.5f\n\n",
+                B->area, B->dpeak, B->k, B->rms_k);
+    }
     double lim = B->rms * (1 + F.near_frac);
     fprintf(f, "Runs with RMS <= %.5f (best x %.2f): spread of the parameters\n", lim, 1 + F.near_frac);
     double mn[NPAR], mx[NPAR]; int cnt = 0;
@@ -790,16 +844,35 @@ static void report(void)
     /* copy the best comparison */
     wchar_t dir[MAX_PATH * 2], vs[MAX_PATH * 2], dst[MAX_PATH * 2];
     swprintf(dir, MAX_PATH * 2, L"%ls\\run_%03d", base, B->run);
-    Eval tmp;
-    if (read_vs(dir, &tmp, vs)) {
+    Eval tmp = *B;
+    if (read_vs(dir, &tmp, vs) && tmp.nvs == 1) {
         swprintf(dst, MAX_PATH * 2, L"%ls\\fit_best_vs.dat", base);
         CopyFileW(vs, dst, FALSE);
+    } else if (tmp.nvs > 1) {          /* fit_best_vs_<experiment>.dat */
+        wchar_t pat[MAX_PATH * 2];
+        swprintf(pat, MAX_PATH * 2, L"%ls\\results\\*_vs_*.dat", dir);
+        WIN32_FIND_DATAW fd;
+        HANDLE h = FindFirstFileW(pat, &fd);
+        if (h != INVALID_HANDLE_VALUE) {
+            do {
+                swprintf(vs, MAX_PATH * 2, L"%ls\\results\\%ls", dir, fd.cFileName);
+                swprintf(dst, MAX_PATH * 2, L"%ls\\fit_best%ls", base, wcsstr(fd.cFileName, L"_vs_"));
+                CopyFileW(vs, dst, FALSE);
+            } while (FindNextFileW(h, &fd));
+            FindClose(h);
+        }
     }
     char ps[256];
     par_str(ps, sizeof ps, B->x, B->nkr, B->nkr_pct);
     con("\nRESULT (%d runs with results)\n  best: run_%03d  %s\n", n, B->run, ps);
-    con("  RMS = %.5f (%.2f%% of mean experiment), area model/exp %.3f, peak shift %+.1f eV, k = %.3f\n",
-        B->rms, B->rms_pct, B->area, B->dpeak, B->k);
+    if (tmp.nvs > 1) {
+        con("  residual = sum of RMS%% = %.3f\n", B->rms);
+        for (int i = 0; i < tmp.nvs; i++)
+            con("  %s: RMS = %.5f (%.2f%%), area model/exp %.3f, k = %.3f\n",
+                tmp.vlab[i], tmp.vrms[i], tmp.vpct[i], tmp.varea[i], tmp.vk[i]);
+    } else
+        con("  RMS = %.5f (%.2f%% of mean experiment), area model/exp %.3f, peak shift %+.1f eV, k = %.3f\n",
+            B->rms, B->rms_pct, B->area, B->dpeak, B->k);
     con("  runs with RMS <= %.5f (best x %.2f): %d; spread of the parameters among them:\n",
         lim, 1 + F.near_frac, cnt);
     for (int j = 0; j < NPAR; j++)
@@ -879,7 +952,8 @@ int wmain(void)
         P.td ? "TD = Te + td_add" : "u3D lines kept", utf8(wcsrchr(F.code2, L'\\') + 1));
     con("  at most %d Code2 runs\n", F.max_runs);
     con("  residual: RMS of (convolved model conv_all - experiment) at the experiment points\n"
-        "  inside the lsf interval of settings.txt, in J/keV/sr/ns (no free factor)\n");
+        "  inside the lsf interval of settings.txt, in J/keV/sr/ns (no free factor);\n"
+        "  with several *experiment*.txt: the sum of their RMS in %% of the mean experiment\n");
     if (F.have_x0) con("  start point: Te %.5g eV, ne %.5g cm-3, R %.5g mcm\n", F.x0[0], F.x0[1], F.x0[2]);
     con("  method: Nelder-Mead simplex, start at the centre of the ranges (or start =); stop when the\n"
         "  simplex is < 2%% of the ranges, or RMS differs by < 0.1%% over it, or max_runs\n\n");

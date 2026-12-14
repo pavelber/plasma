@@ -25,12 +25,12 @@ def link(src, dst):
 
 def params():
     """(fit, run) -> (Te eV, ne, R mcm, N_Kr %) from fit_runs.txt"""
-    P = {('PQ3_Fr4_single', ''): (4200.0, 1.8e24, 44.0, None)}
+    P = {('PQ3_Fr4_single', ''): (4200.0, 1.8e24, 44.0, 29.0)}   # nKr 1.94e20 there: N_Kr 29 %
     for fr in glob.glob(os.path.join(HERE, 'PQ3_Fr4_fit*', 'fit_runs.txt')):
         fit = os.path.basename(os.path.dirname(fr))
         for line in open(fr):
             p = line.split()
-            if not p or not p[0].isdigit() or p[-1] != 'ok':
+            if len(p) < 15 or not p[0].isdigit() or p[14] != 'ok':
                 continue
             P[(fit, 'run_%03d' % int(p[0]))] = (float(p[1]), float(p[2]), float(p[3]), float(p[5]))
     return P
