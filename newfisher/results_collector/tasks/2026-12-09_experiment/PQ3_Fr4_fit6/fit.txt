@@ -1,0 +1,12 @@
+# FitSpectrum: parameter bounds (Nelder-Mead fit of Code2 to the experiment)
+# name = min max ; min = max fixes the parameter
+Te = 2800 5700        # eV, Te of core and BS
+ne = 1.3e24 3.5e24    # cm-3, D density of core and BS (nD = ne)
+R  = 20 47.5          # mcm, core radius; Slava 2026-12-16: experiment limit 47.5, low end open (~20)
+kr_ratio = 1e-4       # nKr = ne * kr_ratio
+kr_max_atoms = 2.39e14  # Kr atoms available: N_Kr% = nKr*V/kr_max_atoms*100, must be <= 100
+td_add = 307          # TD = Te + td_add [eV] (only if Params2.inp has TD, not u3D)
+max_runs = 50         # at most this many Code2 runs
+start = 3229 1.967e24 47.5   # Te ne R: joint fit best (PQ3_Fr4_fit5 run_036) with R cut to 47.5
+near = 0.1            # fit_result.txt: runs with RMS <= (1+near)*best RMS
+# code2 = Co2feb26_Generic_v3.exe   # default: the only other exe in this folder
