@@ -94,6 +94,9 @@ settings.txt (next to the exe; a commented template is written if missing)
   active_min_ne        = 1e14             CORE, CAP are active if ne >= this [e/cc]
   lsf = 12.8 13.3  0.41575370 0.0029665700  0.29025258 0.0042393156  0.29486563 0.030029915
                                           interval [keV], amp/sigma [keV] of 3 gaussians
+                                          optional 9th number: energy shift of the model [eV]
+                                          before the comparison with the experiment
+                                          (3 = model moved 3 eV up; same experiment points)
   section = 12700 14000 gauss 20          FWHM [eV]
   section = 14000 20000 lorentz 10        FWHM [eV]
   section = 20000 26000 box 50            full width [eV]

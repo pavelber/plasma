@@ -1,0 +1,6 @@
+PQ3_Fr4_fitR40
+PQ3_Fr4_fitR35
+PQ3_Fr4_fitR30
+PQ3_Fr4_fitR25
+PQ3_Fr4_fitS3
+PQ3_Fr4_fitS25_6

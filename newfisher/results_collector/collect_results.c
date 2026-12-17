@@ -711,6 +711,7 @@ typedef struct {
 typedef struct {
     double emin, emax;        /* [keV] */
     double amp[3], sig[3];    /* sig [keV] */
+    double shift;             /* optional 9th number: model moved by +shift [eV] before the comparison */
     int lineno;
 } Lsf;
 
@@ -894,8 +895,14 @@ static void read_settings(const wchar_t *path, Settings *S)
             c->lineno = ln;
             int used = 0;
             if (sscanf(val, "%lf %lf %lf %lf %lf %lf %lf %lf %n", &c->emin, &c->emax, &c->amp[0], &c->sig[0],
-                       &c->amp[1], &c->sig[1], &c->amp[2], &c->sig[2], &used) < 8 || val[used]) {
-                seterr(S, "settings.txt line %d: lsf needs 8 numbers: Emin Emax amp0 sigma0 amp2 sigma2 ampP sigmaP", ln);
+                       &c->amp[1], &c->sig[1], &c->amp[2], &c->sig[2], &used) < 8) used = -1;
+            else if (val[used]) {
+                int u2 = 0;
+                if (sscanf(val + used, "%lf %n", &c->shift, &u2) < 1 || val[used + u2]) used = -1;
+            }
+            if (used < 0) {
+                seterr(S, "settings.txt line %d: lsf needs 8 numbers: Emin Emax amp0 sigma0 amp2 sigma2 ampP sigmaP"
+                          " (and optionally a 9th: energy shift of the model, eV)", ln);
                 continue;
             }
             if (!(c->emax > c->emin)) { seterr(S, "settings.txt line %d: lsf Emax must be > Emin", ln); continue; }
@@ -968,8 +975,10 @@ static void settings_out(FILE *f, const Settings *S)
     }
     for (int i = 0; i < S->nlsf; i++) {
         const Lsf *c = &S->lsf[i];
-        fprintf(f, "  lsf %d: %s - %s keV  amp/sigma[keV]: %s/%s  %s/%s  %s/%s\n", i + 1, num(c->emin), num(c->emax),
+        fprintf(f, "  lsf %d: %s - %s keV  amp/sigma[keV]: %s/%s  %s/%s  %s/%s", i + 1, num(c->emin), num(c->emax),
                 num(c->amp[0]), num(c->sig[0]), num(c->amp[1]), num(c->sig[1]), num(c->amp[2]), num(c->sig[2]));
+        if (c->shift != 0) fprintf(f, "  model shift %+g eV", c->shift);
+        fprintf(f, "\n");
     }
     if (S->err[0]) fprintf(f, "  Problems in settings.txt:\n%s", S->err);
 }
@@ -1524,15 +1533,18 @@ static void compare_experiment(ExpRes *X, const Settings *S, const LsfRes *R, co
     const LsfRes *r = &R[best];
     X->q = best;
     double lo = r->E[0], hi = r->E[r->n - 1];
+    double d = S->lsf[best].shift / 1000;   /* model moved by +d keV: model(x) = conv(x - d) */
     double *xe = malloc(T.nr * sizeof(double)), *ye = malloc(T.nr * sizeof(double));
     double *mi = malloc(T.nr * sizeof(double)), *ma = malloc(T.nr * sizeof(double));
     int n = 0;
     for (int i = 0; i < T.nr; i++) {
         double x = T.v[2 * i];
         if (x < lo || x > hi) { X->nout++; continue; }
+        /* same experiment points as without a shift; near the ends the model is taken at the end value */
+        double xm = x - d < lo ? lo : x - d > hi ? hi : x - d;
         xe[n] = x; ye[n] = T.v[2 * i + 1];
-        mi[n] = lin_at(r->E, r->cin, r->n, x);
-        ma[n] = lin_at(r->E, r->call, r->n, x);
+        mi[n] = lin_at(r->E, r->cin, r->n, xm);
+        ma[n] = lin_at(r->E, r->call, r->n, xm);
         n++;
     }
     free(T.v);
@@ -1603,6 +1615,9 @@ static void table_experiment(FILE *f, const Settings *S, const ExpRes *X, int nx
         if (!x->ok) { fprintf(f, "    not compared: %s\n", x->err); continue; }
         fprintf(f, "    lsf interval %s - %s keV; %d points compared (%s - %s keV), %d outside\n",
                 num(S->lsf[x->q].emin), num(S->lsf[x->q].emax), x->n, num(x->lo), num(x->hi), x->nout);
+        if (S->lsf[x->q].shift != 0)
+            fprintf(f, "    model shifted by %+.2f eV before the comparison (9th number of the lsf line)\n",
+                    S->lsf[x->q].shift);
         fprintf(f, "    mean experiment           %12.4E\n", x->mean_exp);
         fprintf(f, "    RMS conv_all - exp        %12.4E   (%.1f %%)\n", x->rms_all, x->rel_all);
         fprintf(f, "    RMS conv_in  - exp        %12.4E   (%.1f %%)\n", x->rms_in, x->rel_in);
