@@ -36,13 +36,37 @@ def table():
     return rows
 
 
+def shift_src(name):
+    """'PQ3_Fr4_fitS3_run_039+shift': results of the fit's own run (model shifted as in its settings)"""
+    fit, run = name[:-len('+shift')].rsplit('_run_', 1)
+    return os.path.join(HERE, fit, 'run_' + run, 'results'), 'run_' + run
+
+
+def shift_row(name, rows):
+    """metrics from the run's own *_vs_* files (shifted model at the experiment points)"""
+    sys.path.insert(0, HERE)
+    from hea_compare import metrics
+    d, run = shift_src(name)
+    r = dict(rows[name[:-len('+shift')]])
+    for w in 'ab':
+        m = metrics(os.path.join(d, '%s_vs_%s.dat' % (run, os.path.splitext(EXP[w])[0])))
+        for k in ('rms', 'pct', 'area', 'k'):
+            r[w + '_' + k] = m[k]
+    r['sum'] = r['a_pct'] + r['b_pct']
+    return r
+
+
 def plots(name):
     for w in 'ab':
         out = os.path.join(SHEET, '%s_He%s' % (name, w))
+        if name.endswith('+shift'):
+            d, run = shift_src(name)
+            src = os.path.join(d, '%s_vs_%s.dat' % (run, os.path.splitext(EXP[w])[0]))
+        else:
+            src = os.path.join(HERE, 'Hea_compare', name, 'results', '%s_LSF_%s.dat' % (name, LSF[w]))
         if not os.path.exists(out + '.svg'):
             subprocess.run([sys.executable, '-I', os.path.join(HERE, 'compare_exp.py'),
-                            os.path.join(HERE, 'Hea_compare', name, 'results', '%s_LSF_%s.dat' % (name, LSF[w])),
-                            os.path.join(HERE, EXP[w]), out, ''], check=True, stdout=subprocess.DEVNULL)
+                            src, os.path.join(HERE, EXP[w]), out, ''], check=True, stdout=subprocess.DEVNULL)
 
 
 def ranges(rows, key, near=0.1):
@@ -55,7 +79,11 @@ def ranges(rows, key, near=0.1):
 def main():
     os.makedirs(SHEET, exist_ok=True)
     rows = table()
+    rows_shift = {}
     cand = list(CAND) + [tuple(e.split('=', 2)) for e in EXTRA]
+    for c in cand:
+        if c[0].endswith('+shift'):
+            rows_shift[c[0]] = shift_row(c[0], rows)
     for c in cand:
         plots(c[0])
     css = """
@@ -69,7 +97,7 @@ h2 { font-size: 15pt; margin: 0 0 1mm 0 }
 .plots div { flex: 1; text-align: center; font-weight: bold; font-size: 11pt }
 .plots img { height: 86mm; width: auto; max-width: 100% }
 table { border-collapse: collapse; font-size: 10pt; margin-top: 2mm }
-td, th { border: 1px solid #bbb; padding: 1mm 2.2mm; text-align: right }
+td, th { border: 1px solid #bbb; padding: 0.7mm 2.2mm; text-align: right }
 th { background: #eef2f6 }
 td.l, th.l { text-align: left }
 tr.hl td { background: #fff7d6 }
@@ -79,7 +107,8 @@ p, li { font-size: 10.5pt; margin: 1mm 0 }
          '<style>%s</style></head><body>' % css]
     # --- page 1: summary
     H.append('<div class="page"><h1>PQ3, кадр 4: He-α и He-β — модель Code2 против эксперимента</h1>'
-             '<div class="sub">Свёртка с функциями разрешения (3 гауссианы), ×40000, без сдвига по энергии. '
+             '<div class="sub">Свёртка с функциями разрешения (3 гауссианы), ×40000, без сдвига по энергии '
+             '(кроме строк «сдвиг»: там модель сдвинута, как указано). '
              'RMS — корень из среднего квадрата разности модель − эксперимент в точках эксперимента; '
              '% — от среднего эксперимента; площадь — модель/эксперимент; k — множитель, '
              'лучше всего совмещающий модель с экспериментом (1 = нормировка верна).</div>')
@@ -87,7 +116,7 @@ p, li { font-size: 10.5pt; margin: 1mm 0 }
              '<th>He-α RMS, %</th><th>площадь</th><th>k</th><th>He-β RMS, %</th><th>площадь</th><th>k</th>'
              '<th>сумма RMS, %</th></tr>')
     for name, title, why in cand:
-        r = rows[name]
+        r = rows_shift.get(name) or rows[name]
         H.append('<tr><td class="l">%s</td><td>%.0f</td><td>%.3g</td><td>%.1f</td><td>%s</td>'
                  '<td>%.1f</td><td>%.2f</td><td>%.2f</td><td>%.1f</td><td>%.2f</td><td>%.2f</td><td>%.1f</td></tr>'
                  % (html.escape(title), r['Te'], r['ne'], r['R'], r['nkr'], r['a_pct'], r['a_area'], r['a_k'],
@@ -103,10 +132,11 @@ p, li { font-size: 10.5pt; margin: 1mm 0 }
     H.append('</table><p>Всего %d расчётов Code2: фит слайда 9 и подборы по He-β (пределы Te 2.8–5.7 keV, '
              'ne 1.3–3.5e24, R 44–60 мкм)%s. Границы зависят от того, какие точки посчитаны: подборы '
              'сгущают расчёты около своего минимума.</p></div>'
-             % (len(rows), ' и совместные подборы по He-α + He-β (R 44–60 и R 20–47.5 мкм)' if any('fit6' in k for k in rows) else ''))
+             % (len(rows), ' и совместные подборы по He-α + He-β (R 44–60 и R 20–47.5 мкм, R = 40, 35, 30, 25 мкм, '
+                          'со сдвигом модели 3/3 и 2.5/6 эВ; здесь все расчёты без сдвига)' if any('fitS3' in k for k in rows) else ''))
     # --- one page per candidate
     for name, title, why in cand:
-        r = rows[name]
+        r = rows_shift.get(name) or rows[name]
         H.append('<div class="page"><h1>%s</h1><div class="sub">%s. Te = %.0f eV, ne = %.3g cm⁻³, '
                  'R = %.1f мкм, N_Kr = %s %%. Расчёт: %s</div>'
                  % (html.escape(title), html.escape(why), r['Te'], r['ne'], r['R'], r['nkr'], name))

@@ -1,0 +1,39 @@
+FitSpectrum result: 20 runs, best is run_020
+
+Best point
+  Te      = 3200.4 eV   (TD = 3507.4 eV)
+  ne      = 3.2698e+24 cm-3 (nD)
+  R       = 40.000 mcm
+  nKr     = 3.27e+20 cm-3, N_Kr = 36.7% of 2.39e+14 atoms
+  residual = sum of RMS% over the experiments = 68.913
+  Fr4-PQ3-Hea-experiment-for_Pavlik: RMS = 9.62286 (38.36% of mean experiment), area model/exp 0.8818, k = 1.1158
+  Fr4-PQ3-Heb-experiment-for_Pavlik: RMS = 0.77941 (30.55% of mean experiment), area model/exp 1.0193, k = 0.9177
+
+Runs with RMS <= 75.80472 (best x 1.10): spread of the parameters
+  Te       2966.4 .. 3330.4      eV   (bounds 2800 .. 8000)
+  ne   2.9884e+24 .. 3.7991e+24  cm-3   (bounds 1.3e+24 .. 8e+24)
+  R            40 .. 40          mcm   (bounds 40 .. 40)
+  (9 runs)
+
+All runs, best first
+#  run       Te_eV       ne_cm3       R_mcm      nKr_cm3    NKr_%   kr_ratio  td_add         RMS    RMS_%        k       RMS_k     area  dpeak_eV
+   20      3200.4   3.2698e+24          40     3.27e+20    36.68     0.0001    307.0    68.91339    68.91   0.0000     0.00000   0.0000     0.00  ok   Fr4-PQ3-Hea-experiment-for_Pavlik RMS 9.62286 38.36% area 0.8818   Fr4-PQ3-Heb-experiment-for_Pavlik RMS 0.77941 30.55% area 1.0193
+   18      3252.4   3.1492e+24          40    3.149e+20    35.32     0.0001    307.0    68.98038    68.98   0.0000     0.00000   0.0000     0.00  ok   Fr4-PQ3-Hea-experiment-for_Pavlik RMS 9.87462 39.36% area 0.8557   Fr4-PQ3-Heb-experiment-for_Pavlik RMS 0.75552 29.62% area 0.9928
+    1      3148.4   3.3033e+24          40    3.303e+20    37.05     0.0001    307.0    69.17662    69.18   0.0000     0.00000   0.0000     0.00  ok   Fr4-PQ3-Hea-experiment-for_Pavlik RMS 10.03257 39.99% area 0.8637   Fr4-PQ3-Heb-experiment-for_Pavlik RMS 0.74446 29.18% area 0.9853
+   16      3195.2   3.3167e+24          40    3.317e+20    37.20     0.0001    307.0    69.33694    69.34   0.0000     0.00000   0.0000     0.00  ok   Fr4-PQ3-Hea-experiment-for_Pavlik RMS 9.40208 37.48% area 0.9012   Fr4-PQ3-Heb-experiment-for_Pavlik RMS 0.81267 31.86% area 1.0448
+   17      3330.4   2.9884e+24          40    2.988e+20    33.52     0.0001    307.0    69.90337    69.90   0.0000     0.00000   0.0000     0.00  ok   Fr4-PQ3-Hea-experiment-for_Pavlik RMS 10.33051 41.18% area 0.8215   Fr4-PQ3-Heb-experiment-for_Pavlik RMS 0.73270 28.72% area 0.9590
+   15      3013.2   3.6316e+24          40    3.632e+20    40.74     0.0001    307.0    69.94417    69.94   0.0000     0.00000   0.0000     0.00  ok   Fr4-PQ3-Hea-experiment-for_Pavlik RMS 9.91430 39.52% area 0.9172   Fr4-PQ3-Heb-experiment-for_Pavlik RMS 0.77607 30.42% area 1.0305
+   19      3205.6   3.1358e+24          40    3.136e+20    35.17     0.0001    307.0    70.72722    70.73   0.0000     0.00000   0.0000     0.00  ok   Fr4-PQ3-Hea-experiment-for_Pavlik RMS 10.60280 42.27% area 0.8210   Fr4-PQ3-Heb-experiment-for_Pavlik RMS 0.72603 28.46% area 0.9377
+   11      2966.4   3.6182e+24          40    3.618e+20    40.58     0.0001    307.0    70.98156    70.98   0.0000     0.00000   0.0000     0.00  ok   Fr4-PQ3-Hea-experiment-for_Pavlik RMS 10.60862 42.29% area 0.8751   Fr4-PQ3-Heb-experiment-for_Pavlik RMS 0.73192 28.69% area 0.9656
+   13      2971.6   3.7991e+24          40    3.799e+20    42.61     0.0001    307.0    71.97683    71.98   0.0000     0.00000   0.0000     0.00  ok   Fr4-PQ3-Hea-experiment-for_Pavlik RMS 9.83708 39.21% area 0.9582   Fr4-PQ3-Heb-experiment-for_Pavlik RMS 0.83578 32.76% area 1.0769
+   14      3143.2   3.1224e+24          40    3.122e+20    35.02     0.0001    307.0    76.18299    76.18   0.0000     0.00000   0.0000     0.00  ok   Fr4-PQ3-Hea-experiment-for_Pavlik RMS 11.67902 46.56% area 0.7774   Fr4-PQ3-Heb-experiment-for_Pavlik RMS 0.75576 29.63% area 0.8695
+    7      2888.4   4.1408e+24          40    4.141e+20    46.45     0.0001    307.0    79.14550    79.15   0.0000     0.00000   0.0000     0.00  ok   Fr4-PQ3-Hea-experiment-for_Pavlik RMS 10.27750 40.97% area 1.0331   Fr4-PQ3-Heb-experiment-for_Pavlik RMS 0.97386 38.18% area 1.1589
+    9      2909.2    3.511e+24          40    3.511e+20    39.38     0.0001    307.0    81.06789    81.07   0.0000     0.00000   0.0000     0.00  ok   Fr4-PQ3-Hea-experiment-for_Pavlik RMS 12.34827 49.23% area 0.7880   Fr4-PQ3-Heb-experiment-for_Pavlik RMS 0.81232 31.84% area 0.8427
+   12      3226.4   2.7807e+24          40    2.781e+20    31.19     0.0001    307.0    93.71035    93.71   0.0000     0.00000   0.0000     0.00  ok   Fr4-PQ3-Hea-experiment-for_Pavlik RMS 14.20199 56.62% area 0.6702   Fr4-PQ3-Heb-experiment-for_Pavlik RMS 0.94632 37.10% area 0.7422
+   10      3127.6   3.9331e+24          40    3.933e+20    44.12     0.0001    307.0   106.35181   106.35   0.0000     0.00000   0.0000     0.00  ok   Fr4-PQ3-Hea-experiment-for_Pavlik RMS 10.79296 43.03% area 1.1589   Fr4-PQ3-Heb-experiment-for_Pavlik RMS 1.61549 63.33% area 1.3910
+    5        2800   3.3033e+24          40    3.303e+20    37.05     0.0001    307.0   114.43479   114.43   0.0000     0.00000   0.0000     0.00  ok   Fr4-PQ3-Hea-experiment-for_Pavlik RMS 16.36798 65.25% area 0.6365   Fr4-PQ3-Heb-experiment-for_Pavlik RMS 1.25473 49.19% area 0.6396
+    4        2800   4.9783e+24          40    4.978e+20    55.84     0.0001    307.0   129.09168   129.09   0.0000     0.00000   0.0000     0.00  ok   Fr4-PQ3-Hea-experiment-for_Pavlik RMS 14.61806 58.27% area 1.2995   Fr4-PQ3-Heb-experiment-for_Pavlik RMS 1.80660 70.82% area 1.5006
+    8      3236.8   4.1408e+24          40    4.141e+20    46.45     0.0001    307.0   169.19367   169.19   0.0000     0.00000   0.0000     0.00  ok   Fr4-PQ3-Hea-experiment-for_Pavlik RMS 16.02569 63.89% area 1.3767   Fr4-PQ3-Heb-experiment-for_Pavlik RMS 2.68646 105.31% area 1.7412
+    6      3148.4   1.6283e+24          40    1.628e+20    18.26     0.0001    307.0   210.70073   210.70   0.0000     0.00000   0.0000     0.00  ok   Fr4-PQ3-Hea-experiment-for_Pavlik RMS 28.66478 114.27% area 0.2332   Fr4-PQ3-Heb-experiment-for_Pavlik RMS 2.45999 96.43% area 0.2176
+    3      3148.4   4.9783e+24          40    4.978e+20    55.84     0.0001    307.0   284.07548   284.08   0.0000     0.00000   0.0000     0.00  ok   Fr4-PQ3-Hea-experiment-for_Pavlik RMS 27.73806 110.58% area 1.7722   Fr4-PQ3-Heb-experiment-for_Pavlik RMS 4.42606 173.50% area 2.3285
+    2      4448.4   3.3033e+24          40    3.303e+20    37.05     0.0001    307.0   336.87343   336.87   0.0000     0.00000   0.0000     0.00  ok   Fr4-PQ3-Hea-experiment-for_Pavlik RMS 29.84767 118.99% area 1.6798   Fr4-PQ3-Heb-experiment-for_Pavlik RMS 5.55842 217.89% area 2.5532
