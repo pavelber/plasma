@@ -396,7 +396,11 @@ BSs, Cap (`ZONE[] = {1, 0, 2}`).
   параметры почти как без сдвига (Te 3.24, ne 1.78/1.76e24, R 58.6/59.3). `make_sheet.py`
   понимает кандидатов `<fit>_run_NNN+shift` (метрики и графики из `_vs_` самого расчёта).
   PDF 13 страниц, письмо `Письмо_Славе_2026-12-18.txt`; следующий шаг — отдать Славе
-  FitSpectrum с подбором по сумме невязок (README_fit.txt этого ещё не описывает).
+  FitSpectrum с подбором по сумме невязок.
+  2026-12-19: `FitSpectrum_2026-12-19.zip` (FitSpectrum, CollectResults со сдвигом, fit.txt и
+  settings.txt PQ3 Fr4 He-a + He-b, README_fit_ru = README_fit.txt с разделами о совместном
+  подборе и сдвиге, README_CollectResults_ru = README.txt); проверен распаковкой.
+  Письмо `Письмо_Славе_2026-12-19_программа.txt`.
 
 ---
 
