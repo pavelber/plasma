@@ -1,0 +1,47 @@
+FitSpectrum result: 28 runs, best is run_024
+
+Best point
+  Te      = 3360.0 eV   (TD = 3667.0 eV)
+  ne      = 2.0008e+24 cm-3 (nD)
+  R       = 53.470 mcm
+  nKr     = 2.001e+20 cm-3, N_Kr = 53.6% of 2.39e+14 atoms
+  residual = sum of RMS% over the experiments = 58.422
+  Fr4-PQ4-Hea-experiment: RMS = 7.09249 (30.63% of mean experiment), area model/exp 1.0168, k = 0.9494
+  Fr4-PQ4-Heb-experiment: RMS = 0.79808 (27.79% of mean experiment), area model/exp 0.9093, k = 1.0971
+
+Runs with RMS <= 64.26451 (best x 1.10): spread of the parameters
+  Te         3180 .. 3687        eV   (bounds 2700 .. 5700)
+  ne   1.8536e+24 .. 2.1064e+24  cm-3   (bounds 1.3e+24 .. 4.5e+24)
+  R        51.886 .. 55.098      mcm   (bounds 34 .. 56)
+  (15 runs)
+
+All runs, best first
+#  run       Te_eV       ne_cm3       R_mcm      nKr_cm3    NKr_%   kr_ratio  td_add         RMS    RMS_%        k       RMS_k     area  dpeak_eV
+   24        3360   2.0008e+24       53.47    2.001e+20    53.61     0.0001    307.0    58.42228    58.42   0.0000     0.00000   0.0000     0.00  ok   Fr4-PQ4-Hea-experiment RMS 7.09249 30.63% area 1.0168   Fr4-PQ4-Heb-experiment RMS 0.79808 27.79% area 0.9093
+   28        3405   2.0136e+24      53.338    2.014e+20    53.55     0.0001    307.0    58.44816    58.45   0.0000     0.00000   0.0000     0.00  ok   Fr4-PQ4-Hea-experiment RMS 7.54561 32.59% area 1.0516   Fr4-PQ4-Heb-experiment RMS 0.74263 25.86% area 0.9536
+   26        3411   1.9752e+24        53.8    1.975e+20    53.91     0.0001    307.0    58.48667    58.49   0.0000     0.00000   0.0000     0.00  ok   Fr4-PQ4-Hea-experiment RMS 7.50201 32.40% area 1.0445   Fr4-PQ4-Heb-experiment RMS 0.74914 26.09% area 0.9440
+   22        3342   2.0424e+24       53.69    2.042e+20    55.40     0.0001    307.0    58.58599    58.59   0.0000     0.00000   0.0000     0.00  ok   Fr4-PQ4-Hea-experiment RMS 7.49665 32.38% area 1.0566   Fr4-PQ4-Heb-experiment RMS 0.75266 26.21% area 0.9465
+   27        3438     2.02e+24      53.008     2.02e+20    52.73     0.0001    307.0    58.85238    58.85   0.0000     0.00000   0.0000     0.00  ok   Fr4-PQ4-Hea-experiment RMS 7.73034 33.39% area 1.0604   Fr4-PQ4-Heb-experiment RMS 0.73133 25.47% area 0.9703
+   20        3303   1.9912e+24      54.306    1.991e+20    55.89     0.0001    307.0    59.22312    59.22   0.0000     0.00000   0.0000     0.00  ok   Fr4-PQ4-Hea-experiment RMS 7.03903 30.40% area 1.0156   Fr4-PQ4-Heb-experiment RMS 0.82771 28.82% area 0.8941
+   18        3489     1.94e+24      53.756     1.94e+20    52.82     0.0001    307.0    59.52243    59.52   0.0000     0.00000   0.0000     0.00  ok   Fr4-PQ4-Hea-experiment RMS 7.89362 34.09% area 1.0574   Fr4-PQ4-Heb-experiment RMS 0.73032 25.43% area 0.9675
+   16        3339   2.0104e+24       53.03     2.01e+20    52.55     0.0001    307.0    59.52566    59.53   0.0000     0.00000   0.0000     0.00  ok   Fr4-PQ4-Hea-experiment RMS 6.88027 29.71% area 0.9874   Fr4-PQ4-Heb-experiment RMS 0.85609 29.81% area 0.8780
+   14        3306   2.1064e+24       53.69    2.106e+20    57.14     0.0001    307.0    60.03247    60.03   0.0000     0.00000   0.0000     0.00  ok   Fr4-PQ4-Hea-experiment RMS 7.97575 34.45% area 1.0919   Fr4-PQ4-Heb-experiment RMS 0.73478 25.59% area 0.9790
+   23        3417    1.972e+24      54.812    1.972e+20    56.91     0.0001    307.0    62.09220    62.09   0.0000     0.00000   0.0000     0.00  ok   Fr4-PQ4-Hea-experiment RMS 8.54609 36.91% area 1.1045   Fr4-PQ4-Heb-experiment RMS 0.72319 25.18% area 1.0018
+   25        3180    2.084e+24      53.888    2.084e+20    57.16     0.0001    307.0    62.14413    62.14   0.0000     0.00000   0.0000     0.00  ok   Fr4-PQ4-Hea-experiment RMS 6.84900 29.58% area 0.9896   Fr4-PQ4-Heb-experiment RMS 0.93517 32.56% area 0.8506
+   21        3447   1.8536e+24      53.712    1.854e+20    50.34     0.0001    307.0    62.77493    62.77   0.0000     0.00000   0.0000     0.00  ok   Fr4-PQ4-Hea-experiment RMS 7.08876 30.62% area 0.9447   Fr4-PQ4-Heb-experiment RMS 0.92355 32.16% area 0.8434
+    1        3228   1.9656e+24      55.098    1.966e+20    57.62     0.0001    307.0    62.84981    62.85   0.0000     0.00000   0.0000     0.00  ok   Fr4-PQ4-Hea-experiment RMS 6.87205 29.68% area 0.9816   Fr4-PQ4-Heb-experiment RMS 0.95257 33.17% area 0.8410
+   19        3528   2.0712e+24      51.886    2.071e+20    50.71     0.0001    307.0    63.19337    63.19   0.0000     0.00000   0.0000     0.00  ok   Fr4-PQ4-Hea-experiment RMS 8.60977 37.18% area 1.1010   Fr4-PQ4-Heb-experiment RMS 0.74691 26.01% area 1.0359
+    7        3687   1.8536e+24       53.58    1.854e+20    49.97     0.0001    307.0    64.03476    64.03   0.0000     0.00000   0.0000     0.00  ok   Fr4-PQ4-Hea-experiment RMS 8.93110 38.57% area 1.0765   Fr4-PQ4-Heb-experiment RMS 0.73122 25.46% area 1.0195
+   10        3273   2.0456e+24       51.93    2.046e+20    50.21     0.0001    307.0    66.98096    66.98   0.0000     0.00000   0.0000     0.00  ok   Fr4-PQ4-Hea-experiment RMS 7.06667 30.52% area 0.9164   Fr4-PQ4-Heb-experiment RMS 1.04707 36.46% area 0.8013
+   12        3216   2.2568e+24      53.822    2.257e+20    61.67     0.0001    307.0    67.36132    67.36   0.0000     0.00000   0.0000     0.00  ok   Fr4-PQ4-Hea-experiment RMS 9.47823 40.94% area 1.1728   Fr4-PQ4-Heb-experiment RMS 0.75890 26.43% area 1.0461
+   15        3540   1.9048e+24          56    1.905e+20    58.63     0.0001    307.0    76.32858    76.33   0.0000     0.00000   0.0000     0.00  ok   Fr4-PQ4-Hea-experiment RMS 10.97300 47.39% area 1.1886   Fr4-PQ4-Heb-experiment RMS 0.83102 28.94% area 1.1016
+   13        3576    1.652e+24       53.25    1.652e+20    43.72     0.0001    307.0    83.46018    83.46   0.0000     0.00000   0.0000     0.00  ok   Fr4-PQ4-Hea-experiment RMS 9.08094 39.22% area 0.8016   Fr4-PQ4-Heb-experiment RMS 1.27049 44.24% area 0.7163
+   17        2895   2.2024e+24      54.306    2.202e+20    61.82     0.0001    307.0    84.02691    84.03   0.0000     0.00000   0.0000     0.00  ok   Fr4-PQ4-Hea-experiment RMS 8.23603 35.57% area 0.8867   Fr4-PQ4-Heb-experiment RMS 1.39156 48.46% area 0.7047
+    8        3033   2.5576e+24      54.086    2.558e+20    70.92     0.0001    307.0    85.27742    85.28   0.0000     0.00000   0.0000     0.00  ok   Fr4-PQ4-Hea-experiment RMS 12.51456 54.05% area 1.2987   Fr4-PQ4-Heb-experiment RMS 0.89682 31.23% area 1.1363
+    4        3228   1.9656e+24      49.598    1.966e+20    42.03     0.0001    307.0   105.86159   105.86   0.0000     0.00000   0.0000     0.00  ok   Fr4-PQ4-Hea-experiment RMS 11.13963 48.11% area 0.7194   Fr4-PQ4-Heb-experiment RMS 1.65847 57.75% area 0.6077
+   11        3759   1.3512e+24      52.986    1.351e+20    35.23     0.0001    307.0   128.53902   128.54   0.0000     0.00000   0.0000     0.00  ok   Fr4-PQ4-Hea-experiment RMS 14.53440 62.77% area 0.5963   Fr4-PQ4-Heb-experiment RMS 1.88867 65.77% area 0.5309
+    5        3729      1.3e+24      51.424      1.3e+20    30.98     0.0001    307.0   153.37917   153.38   0.0000     0.00000   0.0000     0.00  ok   Fr4-PQ4-Hea-experiment RMS 17.56402 75.86% area 0.4989   Fr4-PQ4-Heb-experiment RMS 2.22626 77.52% area 0.4369
+    9        3405   2.2856e+24          56    2.286e+20    70.35     0.0001    307.0   154.81453   154.81   0.0000     0.00000   0.0000     0.00  ok   Fr4-PQ4-Hea-experiment RMS 20.54812 88.74% area 1.5335   Fr4-PQ4-Heb-experiment RMS 1.89737 66.07% area 1.4579
+    2        3978   1.9656e+24      55.098    1.966e+20    57.62     0.0001    307.0   174.54486   174.54   0.0000     0.00000   0.0000     0.00  ok   Fr4-PQ4-Hea-experiment RMS 22.12773 95.57% area 1.5017   Fr4-PQ4-Heb-experiment RMS 2.26807 78.98% area 1.5436
+    6        2811   1.5208e+24      48.982    1.521e+20    31.32     0.0001    307.0   214.73711   214.74   0.0000     0.00000   0.0000     0.00  ok   Fr4-PQ4-Hea-experiment RMS 24.67371 106.56% area 0.3015   Fr4-PQ4-Heb-experiment RMS 3.10652 108.17% area 0.2058
+    3        3228   2.7656e+24      55.098    2.766e+20    81.08     0.0001    307.0   228.11775   228.12   0.0000     0.00000   0.0000     0.00  ok   Fr4-PQ4-Hea-experiment RMS 29.26656 126.40% area 1.8357   Fr4-PQ4-Heb-experiment RMS 2.92114 101.72% area 1.7604
