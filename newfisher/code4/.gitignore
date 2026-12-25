@@ -1,0 +1,7 @@
+/build/
+/build_dbg/
+/run/
+/tests/_work/
+/Code4_gnu
+/Code4_dbg
+__pycache__/
