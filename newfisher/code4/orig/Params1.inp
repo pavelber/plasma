@@ -1,0 +1,40 @@
+1  Serial number of ion energy level (EL) to be given initial population = 1 for Fe. Note: one EL for all zones; here this EL is the ground state of Be-like ions.
+1                                                                                Cr.                           
+1                                                                                Ni.                         
+1                                                                                Mn.                            ; .....
+55.85   Fe ion mass in atomic units. Chemical element has serial number according to % in stainless steel 304L (UNS number S30403), see Ref. 12.            
+52.00   Cr ion mass                           namely, 71.6% Fe, 18.3%,Cr,  8.20% Ni,  1.47% Mn. Neglect 0.5% Mo, 0.023% C,   
+58.69   Ni ion mass                    
+54.94   Mn ion mass
+------- 
+ 0.003  "fluMin". Spectral lines with absorption oscillator strength < "fluMin" are too weak vs continuum and/or instrumental noise, 	
+                  therefore, to reduce computation time, we exclude these lines from the computations. 
+ 1.d8   "AulMin". Spectral lines with Einstein A coefficient < "AulMin" are excluded by same reason			 
+ 1.     "hvMin"  DON'T INCREASE!. Soft edge of hv interval because probability of photoinduced transition requires FULL hv interval 
+35.d3   "hvMax"  DON'T DECREASE!  Hard edge of hv interval ..............                                    
+ 6      "domNu"  is number of hv-intervals 
+   30.,  0.04    "hehv(i)" is hard edge of interval [hehv(i-1), hehv(i)]; "dvKv(i)" is dv/v in this interval.
+  290.,  0.005    e.g. 0.005  is dv/v in (30  < hv <=  290 eV] interval
+ 2500.,  0.0003   	   0.0003 is dv/v in (290 < hv <= 2500 eV] interval
+ 5400.,  0.03	      
+10500.,  0.0001      
+36000.,  0.02     Last "hehv(i)" must be > hvMax
+-------
+40  "Nh"  is the number of plane layers _|_ z-axis, 3 < Nh < 100. 
+40  "Nr1" is the number of coaxial tubes within Core (La=1)
+80  "Nr2" is the number of coaxial tubes within Halo (La=2)
+          Nr=Nr1+Nr2 must be <= LOSnMx (now =200) that is Max number of parallel side-on LOSs through dh
+-------
+ 5000., 35000.   [eV] edges of print  "Frames.dat", see (181  
+ 5000., 35000.   [eV] edges of print "SpInDi1.dat". see (182 
+ 5000., 35000.   [eV] edges of print "SpInDi2.dat". see (183 
+ 5000., 35000.   [eV] edges of print "SpInDi3.dat". see (184 
+-------
+2                aPIR is in-database number of element for which PIR/PI is shown in files (540+La  
+1                "nGaLor" is the number of frame (III.3) [arb.u] to be convolved with Gaussian and Lorentzian  
+                 functions  of FWHM/hv given below. Print (191, file "FrameGauLor.dat". 
+ 5600.,  10300.	 [eV] "minGaLor" and "maxGaLor" are edges of hv-interval for which FWHM/hv is given in the last string.
+				 IMPORTANT: this interval must be inside one highly-resolved domain.
+6.e-4,  0.,  0.  Three constants that provide a fit to FWHM/hv = Ains + Bins* (hv[keV]) + Cins* (hv[keV])^2
+
+

@@ -1,0 +1,2 @@
+# original delivery: keep bytes exactly (mixed CRLF/LF)
+orig/** -text

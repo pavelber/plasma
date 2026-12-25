@@ -1,0 +1,8 @@
+  23,  21,  25,  22  "FSS" is 1st Spectroscopic Symbol (SpS) of Fe, Cr, Ni, Mn in present database
+  26,  24,  28,  25  "HSS" is SpS of H-like Fe, Cr, Ni, Mn; If new chemical element has HSS > 28, increase "HSSm" in "mo1co4.for" 
+ 161, 161, 161, 161  "Nnu" is the serial number of nuclei in "QSs....inp". 										  
+ 387, 387, 387, 387  "NST" is the number of energy levels (ELs) in database of each chemical element.
+----------------------
+ 22823, 22870, 22967, 22855  "StrExc" is number of strings in files "Exc....inp" (including the title)
+ 13474, 13138, 13017, 13474  "StrInz" is number of strings in files "Inz....inp" (including the title)
+   710,   710,   710,   710  "StrAIw" is number of strings in files "AIw....inp" (including the title)

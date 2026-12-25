@@ -1,0 +1,62 @@
+0.50d-9 [s] "FrL" is duration of each frame in file "Frames.dat".
+0.04d-9 [s] "tstep" is the time step "dt" of computation. FrL/tstep must be integer >= 10. 
+             Note: if you try "tstep" > FrL/10, the code changes "tstep" to FrL/10.   
+ 0.0d-9 [s]  Start Time of computations must be >= 20 "tstep" earlier than cental time of 1st frame.
+ 2.5d-9 [s]  End-of-computation time. It must be > [central time of last orded frame +FrL/2 + tstep]       
+ 2.0d-9 [s] "tiInf" is time chosen for printing files "LineInfo.dat", "EmiAbso.dat", "EffSpIns.dat",  "AlongCeLOS.dat", "Image.dat", "SpInDi#.dat"  
+...............................
+         1.d-9   2.d-9   3.d-9   4.d-9  150.d-10  175.d-10  200.d-10  225.d-10           [s] "FrP" central time of 8 spectrograms in file "Frames.dat".  
+-0.1d-9  1.d-9   2.d-9   3.d-9   4.d-9  150.d-10  175.d-10  200.d-10  225.d-10  250.d-10 [s] "tPo" ten t-points in broken-line scenario.  
+Note: the first t-point of scenario (here -1.d-10) MUST be earlier than Start Time  
+.......................
+ 1.      1.      1.      1.      1.       1.,       1.         1.       1.      1.     HHt [cm] is height of plasma cylinder; 10 t-points   
+ 0.06    0.05    0.04    0.04    0.05     0.05      0.05       0.05     0.05    0.05   R1t [cm] is radius of Core
+ 0.15    0.13    0.11    0.11    0.11     0.15      0.15       0.15     0.15    0.15   R2t [cm] is outer radius of Halo
+.........................................
+ 0.01   0.04   0.1   "rdi(#)" is distance [cm] from r=0 to each of three "diagnostic" LOSs
+................................. 
+Note 1: If less than four elements in some zone(s), then continue keeping 4 elements in database 
+        but take unneeded element(s) with negligible ion number density, e.g. n(b,a) < 10^5 i/cc.
+Note 2: In case of time-independent {Te, ne} subroutine NAG d02EAF may interrupt computations due to RHS --> 0 in eqs. (II.8). 
+Note 3: Present database corresponds to chemical composition of stainless steel 304L, see Ref. [1] in Manual_4.
+        This alloy consists of 71.6% Fe, 18.3% Cr, 8.20% Ni, 1.47% Mn BY MASS. I neglect 0.5% Mo, 0.023% C, ... 
+        Let N(Fe) be the number of Fe ions in M grams of stainless steel. N(Fe)= M*0.716/mi(Fe), where 
+		mi(Fe)= Uam*55.85 is the mass of one ion of Fe. Uam = 1.6605e-24 [g] is atomic unit of mass.
+        mi(Cr)= Uam*52.00. Ratio of ion number densities n(Cr)/n(Fe)== N(Cr)/N(Fe)= (0.183/52.00)/(0.716/55.85)= 0.275   
+                 n(Ni)/n(Fe) = (0.082/58.69)/(0.716/55.85) = 0.109  
+                 n(Mn)/n(Fe) = (0.015/54.94)/(0.716/55.85) = 0.021  
+		i.e. ni(a)/ni(Fe) = 0.275 : 0.109 : 0.021 for a = Cr, Ni, Mn, respectively:
+................................................ 
+ 0.5d22  0.7d22    1.0d22   1.2d22    1.5d22    2.0d22   1.5d22    1.0d22    0.8d22  0.5d22   ni [i/cc] of Fe in core.    
+ 0.275   0.275     0.275    0.275     0.275     0.275    0.275     0.275     0.275   0.275    ni(Cr)/ni(Fe)   in core 		   
+ 0.109   0.109     0.109    0.109     0.109     0.109    0.109     0.109     0.109   0.109    ni(Ni)/ni(Fe)   in core 
+ 0.021   0.021     0.021    0.021     0.021     0.021    0.021     0.021     0.021   0.021    ni(Mn)/ni(Fe)   in core 			   
+................................
+ 0.3d22,  0.4d22,   0.5d22,    0.6d22,    0.8d22,   1.0d22,    0.8d22,   0.5d22,  0.4d22,  0.3d22   ni [i/cc] of Fe in halo    
+ 0.275,   0.275,    0.275,     0.275,     0.275,    0.275,     0.275,    0.275,   0.275,   0.275    ni(Cr)/ni(Fe)   in halo 		   
+ 0.109,   0.109,    0.109,     0.109,     0.109,    0.109,     0.109,    0.109,   0.109,   0.109    ni(Ni)/ni(Fe)   in halo 
+ 0.021,   0.021,    0.021,     0.021,     0.021,    0.021,     0.021,    0.021,   0.021,   0.021    ni(Mn)/ni(Fe)   in halo 
+---------------------------------------
+ 1800.,	  2100.,    2400.,     2700.,     3000.,    3000.,     2800.,    2600.,   2400.,   2200.  Te=Ti [eV] in core
+ 1000.,	  1200.,    1400.,     1600.,     1800.,    1800.,     1700.,    1600.,   1500.,   1400.  Te=Ti [eV] in halo
+......................    
+ 9000.,	  9000.,    9000.,     9000.,     9000.,    9000.,     9000.,    9000.,   9000.,   9000.  Doppler temperature in core.
+ 6000.,	  6000.,    6000.,     6000.,     6000.,    6000.,     6000.,    6000.,   6000.,   6000.  Doppler temperature in halo
+................................  
+  0.,     0.,       0.,        0.,        0.,       0.,        0.,       0.,      0.,      0.  in core 
+  0.      0.,       0.,        0.,        0.,       0.,        0.,       0.,      0.,      0.  in halo
+................................
+ 20.,    20.,      20.,       20.,       20.,      20.,       20.,      20.,     20.,     20.  in core 
+ 20.,    20.,      20.,       20.,       20.,      20.,       20.,      20.,     20.,     20.  in halo
+................................
+  5.,     5.,       5.,        5.,        5.,       5.,        5.,       5.,      5.,      5.  in core 
+  5.,     5.,       5.,        5.,        5.,       5.,        5.,       5.,      5.,      5.  in halo
+......................
+1    Element# chosen for printing info on contacts between Energy Levels (ELs) 
+5    Number of ELs (<101) chosen for printing info in file "Contacts.dat"
+1    Zone# chosen for this print. Here 1=BS, 2=core, 3=capsule.          
+114  He-like gr.st. of Fe (nX=1) .
+117  Upper level of IC line
+120  Upper level of He-Alpha			
+128  Upper level of He-Beta 
+148                 H-alpha 3/2  
